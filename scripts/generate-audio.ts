@@ -13,7 +13,7 @@ for (const f of fs.readdirSync(audioDir)) {
 const forceRegenerate = process.argv.includes('--force');
 
 function renderGermanAudio(text: string, outM4aPath: string) {
-  if (!forceRegenerate && fs.existsSync(outM4aPath) && fs.statSync(outM4aPath).size > 20000) {
+  if (!forceRegenerate && fs.existsSync(outM4aPath) && fs.statSync(outM4aPath).size > 1000) {
     return;
   }
   const tmpAiff = `${outM4aPath}.aiff`;

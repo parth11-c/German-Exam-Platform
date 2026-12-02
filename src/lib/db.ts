@@ -143,13 +143,10 @@ function initSchema(db: DatabaseSync) {
     );
   }
 
-  // Unpublish legacy starter mock exams without breaking attempt foreign keys or slugs
+  // Remove legacy starter mock exams and any attempts linked to them
   db.exec(`
-    UPDATE exams
-    SET is_published = 0,
-        slug = id || '-legacy'
-    WHERE id IN ('exam-telc-b1-mt1', 'exam-telc-b1-mt2')
-      AND slug NOT LIKE '%-legacy';
+    DELETE FROM attempts WHERE exam_id IN ('exam-telc-b1-mt1', 'exam-telc-b1-mt2');
+    DELETE FROM exams WHERE id IN ('exam-telc-b1-mt1', 'exam-telc-b1-mt2');
   `);
 
   // Sync all PDF-derived B1 mock exams cleanly in sequential order
