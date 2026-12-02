@@ -1,0 +1,552 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type {
+  AttemptRecord,
+  ExamModuleId,
+  ExamPartId,
+  ExamRecord,
+  HighlightSpan,
+  ModuleTimers,
+  SafeUser,
+} from '@/types/exam';
+import { countWords } from '@/lib/scoring';
+import { ExamHeaderBar } from './ExamHeaderBar';
+import { type HighlighterTool } from './HighlightableText';
+import { ReadingLanguageWorkspace } from './ReadingLanguageWorkspace';
+import { ListeningWorkspace } from './ListeningWorkspace';
+import { WritingWorkspace } from './WritingWorkspace';
+import { QuestionNavigatorFooter } from './QuestionNavigatorFooter';
+
+interface TelcExamShellProps {
+  exam: ExamRecord;
+  initialAttempt: AttemptRecord;
+  user: SafeUser;
+}
+
+const PART_FIRST_ITEM: Record<ExamPartId, number> = {
+  lv1: 1,
+  lv2: 6,
+  lv3: 11,
+  sb1: 21,
+  sb2: 31,
+  hv1: 41,
+  hv2: 46,
+  hv3: 56,
+  sa: 0,
+};
+
+function partForItem(item: number): ExamPartId {
+  if (item <= 5) return 'lv1';
+  if (item <= 10) return 'lv2';
+  if (item <= 20) return 'lv3';
+  if (item <= 30) return 'sb1';
+  if (item <= 40) return 'sb2';
+  if (item <= 45) return 'hv1';
+  if (item <= 55) return 'hv2';
+  return 'hv3';
+}
+
+type OverlayMode =
+  | 'none'
+  | 'confirm_submit'
+  | 'post_module'
+  | 'post_submit';
+
+export function TelcExamShell({
+  exam,
+  initialAttempt,
+  user,
+}: TelcExamShellProps) {
+  const router = useRouter();
+  const { content } = exam;
+
+  const [currentModule, setCurrentModule] = useState<ExamModuleId>(
+    initialAttempt.currentModule
+  );
+  const [activePart, setActivePart] = useState<ExamPartId>(
+    initialAttempt.currentModule === 'listening'
+      ? 'hv1'
+      : initialAttempt.currentModule === 'writing'
+        ? 'sa'
+        : 'lv1'
+  );
+  const [activeItem, setActiveItem] = useState<number>(
+    initialAttempt.currentModule === 'listening' ? 41 : 1
+  );
+
+  const [moduleTimers, setModuleTimers] = useState<ModuleTimers>(
+    initialAttempt.moduleTimers
+  );
+  const [answers, setAnswers] = useState<Record<string, string>>(
+    initialAttempt.answers
+  );
+  const [flagged, setFlagged] = useState<number[]>(initialAttempt.flagged);
+  const [strikethroughs, setStrikethroughs] = useState<Record<string, string[]>>(
+    initialAttempt.strikethroughs
+  );
+  const [highlights, setHighlights] = useState<HighlightSpan[]>(
+    initialAttempt.highlights
+  );
+  const [writingText, setWritingText] = useState<string>(
+    initialAttempt.writingText
+  );
+  const [audioPlayCounts, setAudioPlayCounts] = useState<Record<string, number>>(
+    initialAttempt.audioPlayCounts
+  );
+
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [overlayMode, setOverlayMode] = useState<OverlayMode>('none');
+
+  const activeHighlighter: HighlighterTool = 'off';
+
+  const latestStateRef = useRef({
+    currentModule,
+    moduleTimers,
+    answers,
+    flagged,
+    strikethroughs,
+    highlights,
+    notesText: initialAttempt.notesText,
+    writingText,
+    audioPlayCounts,
+  });
+
+  useEffect(() => {
+    latestStateRef.current = {
+      currentModule,
+      moduleTimers,
+      answers,
+      flagged,
+      strikethroughs,
+      highlights,
+      notesText: initialAttempt.notesText,
+      writingText,
+      audioPlayCounts,
+    };
+  }, [
+    currentModule,
+    moduleTimers,
+    answers,
+    flagged,
+    strikethroughs,
+    highlights,
+    initialAttempt.notesText,
+    writingText,
+    audioPlayCounts,
+  ]);
+
+  const persistProgress = useCallback(
+    async (action: 'save' | 'submit' = 'save') => {
+      setSaveStatus('saving');
+      try {
+        const res = await fetch(`/api/attempts/${initialAttempt.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action,
+            ...latestStateRef.current,
+          }),
+        });
+        if (!res.ok) throw new Error('Save failed');
+        setSaveStatus('saved');
+        return true;
+      } catch {
+        setSaveStatus('error');
+        return false;
+      }
+    },
+    [initialAttempt.id]
+  );
+
+  // Debounced auto-save
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void persistProgress('save');
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [
+    answers,
+    flagged,
+    strikethroughs,
+    highlights,
+    writingText,
+    audioPlayCounts,
+    currentModule,
+    persistProgress,
+  ]);
+
+  // Periodic checkpoint every 15s
+  useEffect(() => {
+    const checkpoint = setInterval(() => {
+      void persistProgress('save');
+    }, 15000);
+    return () => clearInterval(checkpoint);
+  }, [persistProgress]);
+
+  const handleFinalizeSubmit = useCallback(async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    const ok = await persistProgress('submit');
+    if (ok) {
+      setOverlayMode('post_submit');
+    } else {
+      setIsSubmitting(false);
+    }
+  }, [isSubmitting, persistProgress]);
+
+  // 1-second module countdown
+  useEffect(() => {
+    if (overlayMode === 'post_submit' || overlayMode === 'post_module') return;
+    const interval = setInterval(() => {
+      setModuleTimers((prev) => {
+        const currentVal = prev[currentModule];
+        if (currentVal <= 1) {
+          if (currentModule === 'reading_language') {
+            setCurrentModule('listening');
+            setActivePart('hv1');
+            setActiveItem(41);
+            return { ...prev, reading_language: 0 };
+          }
+          if (currentModule === 'listening') {
+            setCurrentModule('writing');
+            setActivePart('sa');
+            setActiveItem(0);
+            return { ...prev, listening: 0 };
+          }
+          void handleFinalizeSubmit();
+          return { ...prev, writing: 0 };
+        }
+        return { ...prev, [currentModule]: currentVal - 1 };
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [currentModule, handleFinalizeSubmit, overlayMode]);
+
+  const partCompletion = useMemo(() => {
+    const countRange = (nums: number[]) => ({
+      answered: nums.filter((n) => Boolean(answers[String(n)])).length,
+      total: nums.length,
+    });
+    return {
+      lv1: countRange(content.lv1.items.map((i) => i.itemNumber)),
+      lv2: countRange(content.lv2.items.map((i) => i.itemNumber)),
+      lv3: countRange(content.lv3.items.map((i) => i.itemNumber)),
+      sb1: countRange(content.sb1.items.map((i) => i.itemNumber)),
+      sb2: countRange(content.sb2.items.map((i) => i.itemNumber)),
+      hv1: countRange(content.hv1.items.map((i) => i.itemNumber)),
+      hv2: countRange(content.hv2.items.map((i) => i.itemNumber)),
+      hv3: countRange(content.hv3.items.map((i) => i.itemNumber)),
+      sa: {
+        answered: countWords(writingText) > 0 ? 1 : 0,
+        total: 1,
+      },
+    };
+  }, [answers, content, writingText]);
+
+  const handleSelectPart = (part: ExamPartId) => {
+    setActivePart(part);
+    if (part !== 'sa') {
+      setActiveItem(PART_FIRST_ITEM[part]);
+    }
+  };
+
+  const handleSelectItem = (itemNum: number) => {
+    setActiveItem(itemNum);
+    setActivePart(partForItem(itemNum));
+  };
+
+  const switchToModule = (target: ExamModuleId) => {
+    setCurrentModule(target);
+    if (target === 'reading_language') {
+      setActivePart('lv1');
+      setActiveItem(1);
+    } else if (target === 'listening') {
+      setActivePart('hv1');
+      setActiveItem(41);
+    } else {
+      setActivePart('sa');
+      setActiveItem(0);
+    }
+  };
+
+  const handleConfirmAbgabe = async () => {
+    if (currentModule === 'reading_language') {
+      switchToModule('listening');
+      setOverlayMode('post_module');
+      return;
+    }
+    if (currentModule === 'listening') {
+      switchToModule('writing');
+      setOverlayMode('post_module');
+      return;
+    }
+    await handleFinalizeSubmit();
+  };
+
+  const headerAudioProps =
+    currentModule === 'listening' &&
+    (activePart === 'hv1' || activePart === 'hv2' || activePart === 'hv3')
+      ? {
+          audioUrl: content[activePart].audioUrl,
+          maxPlaysStrict: content[activePart].maxPlaysStrict,
+          playsUsed: audioPlayCounts[activePart] ?? 0,
+          mode: initialAttempt.mode,
+          partKey: activePart,
+          onIncrementPlayCount: (partId: 'hv1' | 'hv2' | 'hv3') => {
+            const nextCount = (audioPlayCounts[partId] ?? 0) + 1;
+            const max = content[partId].maxPlaysStrict;
+            setAudioPlayCounts((prev) => ({
+              ...prev,
+              [partId]: nextCount,
+            }));
+            setStatusMessage(
+              initialAttempt.mode === 'strict'
+                ? `Hörtext Wiedergabe ${Math.min(nextCount, max)} von ${max}`
+                : `Hörtext Wiedergabe ${nextCount}`
+            );
+          },
+        }
+      : undefined;
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#E3E5E9] text-slate-900">
+      {overlayMode === 'none' && (
+        <ExamHeaderBar
+          examLevel={exam.level}
+          currentModule={currentModule}
+          activePart={activePart}
+          remainingSeconds={moduleTimers[currentModule]}
+          saveStatus={saveStatus}
+          partCompletion={partCompletion}
+          headerAudio={headerAudioProps}
+          onSelectPart={handleSelectPart}
+          onManualSave={() => {
+            setStatusMessage('Zwischenstand gespeichert');
+            void persistProgress('save');
+          }}
+          onRequestSubmit={() => setOverlayMode('confirm_submit')}
+        />
+      )}
+
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {overlayMode === 'confirm_submit' && (
+          <div className="flex flex-1 items-center justify-center bg-[#E3E5E9]">
+            <div className="w-full border-y border-[#233A58] bg-[#325076] px-6 py-14 text-center shadow-sm">
+              <h1 className="text-lg font-medium tracking-wide text-white uppercase sm:text-xl">
+                {currentModule === 'writing'
+                  ? 'SIND SIE SICHER, DASS SIE DIE PRÜFUNG VERSENDEN WOLLEN?'
+                  : 'SIND SIE SICHER, DASS SIE DIESEN UNTERTEST VERSENDEN WOLLEN?'}
+              </h1>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-10">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => void handleConfirmAbgabe()}
+                  className="min-w-[240px] rounded border border-[#52C65C] bg-[#8BF593] px-7 py-4 text-base font-medium tracking-wide text-slate-950 shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:bg-[#76EE80] disabled:opacity-60"
+                >
+                  {isSubmitting
+                    ? 'WIRD VERSENDET…'
+                    : currentModule === 'writing'
+                      ? 'PRÜFUNG VERSENDEN'
+                      : 'UNTERTEST VERSENDEN'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOverlayMode('none')}
+                  className="min-w-[170px] rounded border border-[#A6D9B2] bg-[#DCFCE7] px-7 py-4 text-base font-medium tracking-wide text-slate-950 shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:bg-[#C6F6D5]"
+                >
+                  ABBRECHEN
+                </button>
+              </div>
+              {initialAttempt.mode === 'practice' &&
+                currentModule !== 'writing' && (
+                  <div className="mt-6">
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => void handleFinalizeSubmit()}
+                      className="text-xs font-semibold text-slate-200 underline hover:text-white"
+                    >
+                      Oder gesamte Prüfung jetzt direkt abgeben
+                    </button>
+                  </div>
+                )}
+            </div>
+          </div>
+        )}
+
+        {overlayMode === 'post_module' && (
+          <div className="flex flex-1 items-center justify-center bg-[#E3E5E9]">
+            <div className="w-full border-y border-[#233A58] bg-[#325076] px-6 py-12 text-center shadow-sm">
+              <div className="mx-auto mb-5 flex h-[68px] w-[72px] flex-col justify-between border border-[#A00D1E] bg-[#CE1329] p-1.5 text-left shadow-sm">
+                <div className="flex items-start pt-0.5">
+                  <span className="mr-0.5 mt-1.5 inline-block h-1.5 w-1.5 rounded-full bg-white/90" />
+                  <span className="text-[24px] font-extrabold leading-none tracking-tight text-white">
+                    telc
+                  </span>
+                </div>
+                <div className="text-[6.5px] font-bold tracking-[0.09em] text-white/95 uppercase">
+                  LANGUAGE TESTS
+                </div>
+              </div>
+              <p className="text-base font-medium text-white">
+                Ich danke Ihnen!
+              </p>
+              <p className="mt-1 text-base font-medium text-white">
+                Fahren Sie jetzt mit dem nächsten Untertest fort.
+              </p>
+              <button
+                type="button"
+                onClick={() => setOverlayMode('none')}
+                className="mt-7 rounded border border-white/30 bg-[#1B3B71] px-7 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#234886]"
+              >
+                Nächsten Untertest starten
+              </button>
+            </div>
+          </div>
+        )}
+
+        {overlayMode === 'post_submit' && (
+          <div className="flex flex-1 items-center justify-center bg-[#E3E5E9]">
+            <div className="w-full border-y border-[#233A58] bg-[#325076] px-6 py-12 text-center shadow-sm">
+              <div className="mx-auto mb-5 flex h-[68px] w-[72px] flex-col justify-between border border-[#A00D1E] bg-[#CE1329] p-1.5 text-left shadow-sm">
+                <div className="flex items-start pt-0.5">
+                  <span className="mr-0.5 mt-1.5 inline-block h-1.5 w-1.5 rounded-full bg-white/90" />
+                  <span className="text-[24px] font-extrabold leading-none tracking-tight text-white">
+                    telc
+                  </span>
+                </div>
+                <div className="text-[6.5px] font-bold tracking-[0.09em] text-white/95 uppercase">
+                  LANGUAGE TESTS
+                </div>
+              </div>
+              <p className="text-base font-medium text-white">
+                Ich danke Ihnen!
+              </p>
+              <p className="mt-1 text-base font-medium text-white">
+                Ihre Prüfung wurde erfolgreich übermittelt.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/results/${initialAttempt.id}`)}
+                  className="rounded border border-white/30 bg-[#1B3B71] px-7 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#234886]"
+                >
+                  Ergebnisblatt anzeigen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push('/telc')}
+                  className="rounded border border-white/30 bg-[#142D57] px-6 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#1B3B71]"
+                >
+                  Zurück zu den telc Tests
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {overlayMode === 'none' &&
+          currentModule === 'reading_language' &&
+          (activePart === 'lv1' ||
+            activePart === 'lv2' ||
+            activePart === 'lv3' ||
+            activePart === 'sb1' ||
+            activePart === 'sb2') && (
+            <ReadingLanguageWorkspace
+              content={content}
+              activePart={activePart}
+              activeItem={activeItem}
+              answers={answers}
+              flagged={flagged}
+              strikethroughs={strikethroughs}
+              highlights={highlights}
+              activeHighlighter={activeHighlighter}
+              fontSizeScale={0}
+              onSelectItem={handleSelectItem}
+              onSelectAnswer={(num, opt) => {
+                setAnswers((prev) => ({ ...prev, [String(num)]: opt }));
+                setStatusMessage('Antwort gespeichert');
+              }}
+              onClearPartAnswers={(itemNums) => {
+                setAnswers((prev) => {
+                  const next = { ...prev };
+                  for (const n of itemNums) delete next[String(n)];
+                  return next;
+                });
+                setStatusMessage('Zuordnung zurückgesetzt');
+              }}
+              onToggleFlag={(num) =>
+                setFlagged((prev) =>
+                  prev.includes(num)
+                    ? prev.filter((n) => n !== num)
+                    : [...prev, num]
+                )
+              }
+              onToggleStrikethrough={(num, opt) =>
+                setStrikethroughs((prev) => {
+                  const list = prev[String(num)] ?? [];
+                  const next = list.includes(opt)
+                    ? list.filter((o) => o !== opt)
+                    : [...list, opt];
+                  return { ...prev, [String(num)]: next };
+                })
+              }
+              onAddHighlight={(span) =>
+                setHighlights((prev) => [...prev, span])
+              }
+              onRemoveHighlight={(id) =>
+                setHighlights((prev) => prev.filter((h) => h.id !== id))
+              }
+            />
+          )}
+
+        {overlayMode === 'none' &&
+          currentModule === 'listening' &&
+          (activePart === 'hv1' ||
+            activePart === 'hv2' ||
+            activePart === 'hv3') && (
+            <ListeningWorkspace
+              content={content}
+              activePart={activePart}
+              activeItem={activeItem}
+              mode={initialAttempt.mode}
+              answers={answers}
+              fontSizeScale={0}
+              onSelectItem={handleSelectItem}
+              onSelectAnswer={(num, opt) => {
+                setAnswers((prev) => ({ ...prev, [String(num)]: opt }));
+                setStatusMessage('Antwort gespeichert');
+              }}
+            />
+          )}
+
+        {overlayMode === 'none' && currentModule === 'writing' && (
+          <WritingWorkspace
+            prompt={content.sa}
+            writingText={writingText}
+            highlights={highlights}
+            activeHighlighter={activeHighlighter}
+            fontSizeScale={0}
+            onChangeWritingText={setWritingText}
+            onAddHighlight={(span) => setHighlights((prev) => [...prev, span])}
+            onRemoveHighlight={(id) =>
+              setHighlights((prev) => prev.filter((h) => h.id !== id))
+            }
+          />
+        )}
+      </main>
+
+      <QuestionNavigatorFooter
+        user={user}
+        saveStatus={saveStatus}
+        statusMessage={statusMessage}
+      />
+    </div>
+  );
+}

@@ -1,26 +1,92 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --telc-red: #ce1329;
+  --telc-red-dark: #a60d1f;
+  --telc-navy-deep: #0a1f44;
+  --telc-navy: #0d2754;
+  --telc-navy-sub: #1b3b71;
+  --telc-band: #325076;
+  --telc-blue: #1a6cd1;
+  --telc-periwinkle: #b6baf8;
+  --telc-yellow: #f7f5b8;
+  --exam-bg: #e3e5e9;
+  --exam-surface: #ffffff;
+  --exam-border: #cbd5e1;
+  --exam-text: #111827;
+  --exam-muted: #4b5563;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--exam-bg);
+  --color-foreground: var(--exam-text);
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--exam-bg);
+  color: var(--exam-text);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  font-weight: 400;
+}
+
+/* Native <dialog> modal scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(10 31 68 / 0.55);
+}
+
+/* High-contrast accessible focus ring */
+:where(a:any-link, button, input, select, textarea):focus-visible {
+  outline: 2px solid #1a6cd1;
+  outline-offset: 2px;
+}
+
+/* Textmarker highlight styles */
+mark.telc-hl-yellow {
+  background-color: #fef08a;
+  color: #111827;
+  padding: 0.05em 0.12em;
+  border-radius: 2px;
+}
+
+mark.telc-hl-green {
+  background-color: #bbf7d0;
+  color: #111827;
+  padding: 0.05em 0.12em;
+  border-radius: 2px;
+}
+
+mark.telc-hl-pink {
+  background-color: #fbcfe8;
+  color: #111827;
+  padding: 0.05em 0.12em;
+  border-radius: 2px;
+}
+
+.exam-high-contrast {
+  --exam-bg: #ffffff;
+  --exam-surface: #ffffff;
+  --exam-border: #0f172a;
+  --exam-text: #000000;
+  --exam-muted: #1e293b;
+}
+
+/* Print styling for Ergebnisblatt */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
 }
