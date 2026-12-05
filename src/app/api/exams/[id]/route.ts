@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { deleteExam, getExamById, updateExam } from '@/lib/db';
-import type { TelcB1ExamContent } from '@/types/exam';
+import type { ExamCategory, TelcB1ExamContent } from '@/types/exam';
 
 export async function GET(
   _req: Request,
@@ -28,6 +28,7 @@ export async function PATCH(
   try {
     const body = (await req.json()) as {
       title?: string;
+      category?: ExamCategory;
       subtitle?: string;
       description?: string;
       isPublished?: boolean;

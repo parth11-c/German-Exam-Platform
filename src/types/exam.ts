@@ -1,5 +1,7 @@
 export type ExamLevel = 'B1';
 
+export type ExamCategory = 'mock' | 'lesen' | 'grammar' | 'listening';
+
 export type ExamMode = 'strict' | 'practice';
 
 export type ExamModuleId = 'reading_language' | 'listening' | 'writing';
@@ -206,12 +208,16 @@ export interface WritingAutoAnalysis {
 }
 
 export interface ScoreSummary {
+  category?: ExamCategory;
   leseverstehenPoints: number; // /75
   sprachbausteinePoints: number; // /30
   hoerverstehenPoints: number; // /75
   schriftlicherAusdruckPoints: number; // /45
-  writtenTotalPoints: number; // /225
-  writtenPassed: boolean; // >= 135
+  writtenTotalPoints: number; // /225 (or category total for standalone section tests)
+  focusTotalPoints?: number;
+  focusMaxPoints?: number;
+  focusPassThreshold?: number;
+  writtenPassed: boolean; // >= 135 (or >= 60% of focusMaxPoints)
   oralTotalPoints: number | null; // /75
   oralPassed: boolean | null; // >= 45
   combinedTotalPoints: number | null; // /300
@@ -226,6 +232,7 @@ export interface ExamRecord {
   slug: string;
   title: string;
   level: ExamLevel;
+  category: ExamCategory;
   subtitle: string;
   description: string;
   isPublished: boolean;
@@ -239,6 +246,7 @@ export interface ExamSummary {
   slug: string;
   title: string;
   level: ExamLevel;
+  category: ExamCategory;
   subtitle: string;
   description: string;
   isPublished: boolean;
@@ -251,6 +259,7 @@ export interface AttemptRecord {
   userId: string;
   examId: string;
   examTitle?: string;
+  examCategory?: ExamCategory;
   mode: ExamMode;
   status: 'in_progress' | 'submitted';
   currentModule: ExamModuleId;

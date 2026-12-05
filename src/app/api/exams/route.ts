@@ -1,14 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { createExam, listExams } from '@/lib/db';
-import type { TelcB1ExamContent } from '@/types/exam';
+import { normalizeExamCategory } from '@/lib/exam-categories';
+import type { ExamCategory, TelcB1ExamContent } from '@/types/exam';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const all = searchParams.get('all') === '1';
+  const categoryParam = searchParams.get('category');
   const user = await getCurrentUser();
   const includeUnpublished = Boolean(all && user?.role === 'admin');
-  const exams = listExams(includeUnpublished);
+  const allExams = listExams(includeUnpublished);
+  const exams = categoryParam
+    ? allExams.filter((e) => e.category === normalizeExamCategory(categoryParam))
+    : allExams;
   return NextResponse.json({ exams });
 }
 
@@ -24,6 +29,7 @@ export async function POST(req: Request) {
   try {
     const body = (await req.json()) as {
       title?: string;
+      category?: ExamCategory;
       subtitle?: string;
       description?: string;
       isPublished?: boolean;
@@ -39,6 +45,7 @@ export async function POST(req: Request) {
 
     const exam = createExam({
       title: body.title.trim(),
+      category: body.category,
       subtitle: (body.subtitle ?? 'Zertifikat Deutsch · Digitalprüfung').trim(),
       description: (body.description ?? '').trim(),
       isPublished: body.isPublished ?? true,

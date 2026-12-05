@@ -15,23 +15,78 @@
   --exam-border: #cbd5e1;
   --exam-text: #111827;
   --exam-muted: #4b5563;
+
+  /* Outer website editorial tokens */
+  --studio-canvas: #f7f7f5;
+  --studio-surface: #ffffff;
+  --studio-ink: #0f172a;
+  --studio-muted: #5b6472;
+  --studio-border: rgb(15 23 42 / 0.08);
+  --studio-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.07);
+  --studio-shadow-hover: 0 2px 6px rgb(15 23 42 / 0.05), 0 14px 32px -12px rgb(15 23 42 / 0.11);
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
 }
 
 @theme inline {
   --color-background: var(--exam-bg);
   --color-foreground: var(--exam-text);
-  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 html,
 body {
-  background: var(--exam-bg);
+  background: var(--studio-canvas);
   color: var(--exam-text);
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: auto;
-  -moz-osx-font-smoothing: auto;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   font-weight: 400;
+}
+
+.studio-backdrop {
+  background-color: var(--studio-canvas);
+  background-image: radial-gradient(
+    ellipse 85% 45% at 50% 0%,
+    color-mix(in oklab, #ffffff 85%, #e2e8f0) 0%,
+    transparent 75%
+  );
+}
+
+.studio-card {
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.studio-card-interactive:hover {
+  border-color: rgb(15 23 42 / 0.16);
+  box-shadow: var(--studio-shadow-hover);
+  transform: translateY(-1px);
+}
+
+.studio-heading {
+  text-wrap: balance;
+}
+
+.studio-prose {
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-card,
+  .studio-card-interactive:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Native <dialog> modal scroll containment */

@@ -1,0 +1,37 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    {
+      "name": "@theme",
+      "description": "Tailwind CSS v4 theme block used to define custom design tokens as CSS variables."
+    },
+    {
+      "name": "@utility",
+      "description": "Tailwind CSS v4 custom utility definition."
+    },
+    {
+      "name": "@variant",
+      "description": "Tailwind CSS v4 variant application directive."
+    },
+    {
+      "name": "@custom-variant",
+      "description": "Tailwind CSS v4 custom variant definition."
+    },
+    {
+      "name": "@source",
+      "description": "Tailwind CSS v4 content source path directive."
+    },
+    {
+      "name": "@plugin",
+      "description": "Tailwind CSS v4 plugin registration directive."
+    },
+    {
+      "name": "@reference",
+      "description": "Tailwind CSS v4 stylesheet theme reference directive."
+    },
+    {
+      "name": "@apply",
+      "description": "Tailwind CSS utility composition directive."
+    }
+  ]
+}

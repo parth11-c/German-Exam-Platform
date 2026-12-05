@@ -1,4 +1,5 @@
 import type {
+  ExamCategory,
   OralScoreInput,
   ScoreSummary,
   SectionScoreDetail,
@@ -7,6 +8,7 @@ import type {
   WritingPrompt,
   WritingRubric,
 } from '@/types/exam';
+import { getCategorySpec } from './exam-categories';
 
 export const DEFAULT_TIMERS = {
   reading_language: 90 * 60, // 5400s
@@ -185,7 +187,8 @@ export function computeTelcB1Score(
   answers: Record<string, string>,
   writingText: string,
   customRubric?: WritingRubric | null,
-  oralScore?: OralScoreInput | null
+  oralScore?: OralScoreInput | null,
+  category: ExamCategory = 'mock'
 ): ScoreSummary {
   const normalize = (val?: string) => (val ?? '').trim().toLowerCase();
 
@@ -280,25 +283,57 @@ export function computeTelcB1Score(
   const leseverstehenPoints = lv1Points + lv2Points + lv3Points;
   const sprachbausteinePoints = sb1Points + sb2Points;
   const hoerverstehenPoints = hv1Points + hv2Points + hv3Points;
-  const writtenTotalPoints =
+
+  const spec = getCategorySpec(category);
+  const fullWrittenTotal =
     leseverstehenPoints +
     sprachbausteinePoints +
     hoerverstehenPoints +
     schriftlicherAusdruckPoints;
 
-  const writtenPassed = writtenTotalPoints >= 135;
+  const focusTotalPoints =
+    category === 'lesen'
+      ? leseverstehenPoints
+      : category === 'grammar'
+        ? sprachbausteinePoints
+        : category === 'listening'
+          ? hoerverstehenPoints
+          : fullWrittenTotal;
 
-  const oralTotalPoints = oralScore
-    ? Math.min(75, Math.max(0, oralScore.teil1 + oralScore.teil2 + oralScore.teil3))
-    : null;
+  const focusMaxPoints = spec.maxPoints;
+  const focusPassThreshold = spec.passThreshold;
+
+  const writtenTotalPoints = focusTotalPoints;
+  const writtenPassed = focusTotalPoints >= focusPassThreshold;
+
+  const isStandalone = category !== 'mock';
+
+  const oralTotalPoints =
+    !isStandalone && oralScore
+      ? Math.min(75, Math.max(0, oralScore.teil1 + oralScore.teil2 + oralScore.teil3))
+      : null;
   const oralPassed = oralTotalPoints !== null ? oralTotalPoints >= 45 : null;
   const combinedTotalPoints =
-    oralTotalPoints !== null ? writtenTotalPoints + oralTotalPoints : null;
+    oralTotalPoints !== null ? fullWrittenTotal + oralTotalPoints : null;
 
   let overallPassed = false;
   let gradeLabel: ScoreSummary['gradeLabel'] = 'nicht bestanden';
 
-  if (combinedTotalPoints !== null && oralPassed !== null) {
+  if (isStandalone) {
+    overallPassed = writtenPassed;
+    const pct = focusMaxPoints > 0 ? focusTotalPoints / focusMaxPoints : 0;
+    if (!overallPassed) {
+      gradeLabel = 'nicht bestanden';
+    } else if (pct >= 0.9) {
+      gradeLabel = 'sehr gut';
+    } else if (pct >= 0.8) {
+      gradeLabel = 'gut';
+    } else if (pct >= 0.7) {
+      gradeLabel = 'befriedigend';
+    } else {
+      gradeLabel = 'ausreichend';
+    }
+  } else if (combinedTotalPoints !== null && oralPassed !== null) {
     overallPassed = writtenPassed && oralPassed;
     if (!overallPassed) {
       gradeLabel = 'nicht bestanden';
@@ -316,7 +351,7 @@ export function computeTelcB1Score(
     gradeLabel = writtenPassed ? 'vorläufig (Schriftlich bestanden)' : 'nicht bestanden';
   }
 
-  const sections: SectionScoreDetail[] = [
+  const allSections: SectionScoreDetail[] = [
     {
       id: 'lv1',
       label: 'Leseverstehen Teil 1 (Globalverstehen)',
@@ -383,12 +418,20 @@ export function computeTelcB1Score(
     },
   ];
 
+  const sections = isStandalone
+    ? allSections.filter((s) => spec.parts.includes(s.id))
+    : allSections;
+
   return {
+    category,
     leseverstehenPoints,
     sprachbausteinePoints,
     hoerverstehenPoints,
-    schriftlicherAusdruckPoints,
+    schriftlicherAusdruckPoints: isStandalone ? 0 : schriftlicherAusdruckPoints,
     writtenTotalPoints,
+    focusTotalPoints,
+    focusMaxPoints,
+    focusPassThreshold,
     writtenPassed,
     oralTotalPoints,
     oralPassed,

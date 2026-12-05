@@ -12,7 +12,20 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { ExamRecord, ExamSummary, TelcB1ExamContent } from '@/types/exam';
+import type {
+  ExamCategory,
+  ExamRecord,
+  ExamSummary,
+  TelcB1ExamContent,
+} from '@/types/exam';
+import { safeFetchJson } from '@/lib/safe-fetch';
+
+const CATEGORY_LABELS: Record<ExamCategory, string> = {
+  mock: 'Mock Test (Komplett)',
+  lesen: 'Lesen (LV 1–3)',
+  grammar: 'Grammar (SB 1–2)',
+  listening: 'Listening (HV 1–3)',
+};
 
 interface AdminStudioClientProps {
   initialExams: ExamSummary[];
@@ -24,6 +37,9 @@ export function AdminStudioClient({
   templateContent,
 }: AdminStudioClientProps) {
   const [exams, setExams] = useState<ExamSummary[]>(initialExams);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ExamCategory>(
+    'mock'
+  );
   const [selectedExam, setSelectedExam] = useState<ExamRecord | null>(null);
   const [editorTab, setEditorTab] = useState<
     'meta' | 'lv' | 'sb' | 'hv' | 'sa' | 'json'
@@ -36,11 +52,12 @@ export function AdminStudioClient({
   const loadExam = async (id: string) => {
     setErrorMsg('');
     setStatusMsg('');
-    const res = await fetch(`/api/exams/${id}`);
-    const data = (await res.json()) as { exam?: ExamRecord };
-    if (res.ok && data.exam) {
-      setSelectedExam(data.exam);
-      setJsonDraft(JSON.stringify(data.exam.content, null, 2));
+    const res = await safeFetchJson<{ exam?: ExamRecord }>(`/api/exams/${id}`);
+    if (res.ok && res.data?.exam) {
+      setSelectedExam(res.data.exam);
+      setJsonDraft(JSON.stringify(res.data.exam.content, null, 2));
+    } else {
+      setErrorMsg(res.error ?? 'Prüfung konnte nicht geladen werden.');
     }
   };
 
@@ -48,93 +65,107 @@ export function AdminStudioClient({
     setBusy(true);
     setErrorMsg('');
     setStatusMsg('');
-    try {
-      const res = await fetch('/api/exams', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: `telc Deutsch B1 · Neuer Modelltest ${exams.length + 1}`,
-          subtitle: 'Zertifikat Deutsch · Eigener Prüfungssatz',
-          description: 'Neu angelegter B1-Modelltest auf Basis der offiziellen Struktur.',
-          isPublished: false,
-          content: templateContent,
-        }),
-      });
-      const data = (await res.json()) as { exam?: ExamRecord; error?: string };
-      if (!res.ok || !data.exam) {
-        setErrorMsg(data.error ?? 'Erstellen fehlgeschlagen.');
-        return;
-      }
-      setExams((prev) => [
-        ...prev,
-        {
-          id: data.exam!.id,
-          slug: data.exam!.slug,
-          title: data.exam!.title,
-          level: data.exam!.level,
-          subtitle: data.exam!.subtitle,
-          description: data.exam!.description,
-          isPublished: data.exam!.isPublished,
-          createdAt: data.exam!.createdAt,
-          updatedAt: data.exam!.updatedAt,
-        },
-      ]);
-      setSelectedExam(data.exam);
-      setJsonDraft(JSON.stringify(data.exam.content, null, 2));
-      setStatusMsg('Neuer Modelltest aus Vorlage angelegt.');
-    } finally {
+    const targetCategory: ExamCategory =
+      categoryFilter === 'all' ? 'mock' : categoryFilter;
+    const res = await safeFetchJson<{ exam?: ExamRecord }>('/api/exams', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: `telc Deutsch B1 · Neuer Test ${exams.length + 1}`,
+        category: targetCategory,
+        subtitle: 'Zertifikat Deutsch · Eigener Prüfungssatz',
+        description:
+          'Neu angelegter B1-Prüfungssatz auf Basis der offiziellen Struktur.',
+        isPublished: false,
+        content: templateContent,
+      }),
+    });
+    if (!res.ok || !res.data?.exam) {
+      setErrorMsg(res.error ?? 'Erstellen fehlgeschlagen.');
       setBusy(false);
+      return;
     }
+    const createdExam = res.data.exam;
+    setExams((prev) => [
+      ...prev,
+      {
+        id: createdExam.id,
+        slug: createdExam.slug,
+        category: createdExam.category,
+        title: createdExam.title,
+        level: createdExam.level,
+        subtitle: createdExam.subtitle,
+        description: createdExam.description,
+        isPublished: createdExam.isPublished,
+        createdAt: createdExam.createdAt,
+        updatedAt: createdExam.updatedAt,
+      },
+    ]);
+    setSelectedExam(createdExam);
+    setJsonDraft(JSON.stringify(createdExam.content, null, 2));
+    setStatusMsg('Neuer Modelltest aus Vorlage angelegt.');
+    setBusy(false);
   };
 
   const handleClone = async (id: string) => {
     setBusy(true);
-    try {
-      const res = await fetch(`/api/exams/${id}`);
-      const src = (await res.json()) as { exam?: ExamRecord };
-      if (!src.exam) return;
-      const createRes = await fetch('/api/exams', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: `${src.exam.title} (Kopie)`,
-          subtitle: src.exam.subtitle,
-          description: src.exam.description,
-          isPublished: false,
-          content: src.exam.content,
-        }),
-      });
-      const created = (await createRes.json()) as { exam?: ExamRecord };
-      if (created.exam) {
-        setExams((prev) => [
-          ...prev,
-          {
-            id: created.exam!.id,
-            slug: created.exam!.slug,
-            title: created.exam!.title,
-            level: created.exam!.level,
-            subtitle: created.exam!.subtitle,
-            description: created.exam!.description,
-            isPublished: created.exam!.isPublished,
-            createdAt: created.exam!.createdAt,
-            updatedAt: created.exam!.updatedAt,
-          },
-        ]);
-        setSelectedExam(created.exam);
-        setJsonDraft(JSON.stringify(created.exam.content, null, 2));
-        setStatusMsg('Prüfung erfolgreich dupliziert.');
-      }
-    } finally {
+    setErrorMsg('');
+    setStatusMsg('');
+    const srcRes = await safeFetchJson<{ exam?: ExamRecord }>(
+      `/api/exams/${id}`
+    );
+    if (!srcRes.ok || !srcRes.data?.exam) {
+      setErrorMsg(srcRes.error ?? 'Prüfung konnte nicht dupliziert werden.');
       setBusy(false);
+      return;
     }
+    const srcExam = srcRes.data.exam;
+    const createRes = await safeFetchJson<{ exam?: ExamRecord }>('/api/exams', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: `${srcExam.title} (Kopie)`,
+        category: srcExam.category,
+        subtitle: srcExam.subtitle,
+        description: srcExam.description,
+        isPublished: false,
+        content: srcExam.content,
+      }),
+    });
+    if (createRes.ok && createRes.data?.exam) {
+      const createdExam = createRes.data.exam;
+      setExams((prev) => [
+        ...prev,
+        {
+          id: createdExam.id,
+          slug: createdExam.slug,
+          category: createdExam.category,
+          title: createdExam.title,
+          level: createdExam.level,
+          subtitle: createdExam.subtitle,
+          description: createdExam.description,
+          isPublished: createdExam.isPublished,
+          createdAt: createdExam.createdAt,
+          updatedAt: createdExam.updatedAt,
+        },
+      ]);
+      setSelectedExam(createdExam);
+      setJsonDraft(JSON.stringify(createdExam.content, null, 2));
+      setStatusMsg('Prüfung erfolgreich dupliziert.');
+    } else {
+      setErrorMsg(createRes.error ?? 'Duplizieren fehlgeschlagen.');
+    }
+    setBusy(false);
   };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Diesen Modelltest wirklich dauerhaft löschen?')) return;
-    const res = await fetch(`/api/exams/${id}`, { method: 'DELETE' });
+    const res = await safeFetchJson(`/api/exams/${id}`, { method: 'DELETE' });
     if (res.ok) {
       setExams((prev) => prev.filter((e) => e.id !== id));
       if (selectedExam?.id === id) setSelectedExam(null);
+    } else {
+      setErrorMsg(res.error ?? 'Löschen fehlgeschlagen.');
     }
   };
 
@@ -155,42 +186,45 @@ export function AdminStudioClient({
       }
     }
 
-    try {
-      const res = await fetch(`/api/exams/${selectedExam.id}`, {
+    const res = await safeFetchJson<{ exam?: ExamRecord }>(
+      `/api/exams/${selectedExam.id}`,
+      {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: selectedExam.title,
+          category: selectedExam.category,
           subtitle: selectedExam.subtitle,
           description: selectedExam.description,
           isPublished: selectedExam.isPublished,
           content: contentToSave,
         }),
-      });
-      const data = (await res.json()) as { exam?: ExamRecord; error?: string };
-      if (!res.ok || !data.exam) {
-        setErrorMsg(data.error ?? 'Speichern fehlgeschlagen.');
-        return;
       }
-      setSelectedExam(data.exam);
-      setJsonDraft(JSON.stringify(data.exam.content, null, 2));
-      setExams((prev) =>
-        prev.map((e) =>
-          e.id === data.exam!.id
-            ? {
-                ...e,
-                title: data.exam!.title,
-                subtitle: data.exam!.subtitle,
-                description: data.exam!.description,
-                isPublished: data.exam!.isPublished,
-              }
-            : e
-        )
-      );
-      setStatusMsg('Änderungen gespeichert.');
-    } finally {
+    );
+    if (!res.ok || !res.data?.exam) {
+      setErrorMsg(res.error ?? 'Speichern fehlgeschlagen.');
       setBusy(false);
+      return;
     }
+    const savedExam = res.data.exam;
+    setSelectedExam(savedExam);
+    setJsonDraft(JSON.stringify(savedExam.content, null, 2));
+    setExams((prev) =>
+      prev.map((e) =>
+        e.id === savedExam.id
+          ? {
+              ...e,
+              category: savedExam.category,
+              title: savedExam.title,
+              subtitle: savedExam.subtitle,
+              description: savedExam.description,
+              isPublished: savedExam.isPublished,
+            }
+          : e
+      )
+    );
+    setStatusMsg('Änderungen gespeichert.');
+    setBusy(false);
   };
 
   const handleAudioUpload = async (
@@ -198,26 +232,31 @@ export function AdminStudioClient({
     file: File | undefined
   ) => {
     if (!file || !selectedExam) return;
+    setErrorMsg('');
     const form = new FormData();
     form.append('file', file);
-    const res = await fetch('/api/admin/upload-audio', {
-      method: 'POST',
-      body: form,
-    });
-    const data = (await res.json()) as { audioUrl?: string; error?: string };
-    if (res.ok && data.audioUrl) {
+    const res = await safeFetchJson<{ audioUrl?: string }>(
+      '/api/admin/upload-audio',
+      {
+        method: 'POST',
+        body: form,
+      }
+    );
+    if (res.ok && res.data?.audioUrl) {
       const nextContent: TelcB1ExamContent = {
         ...selectedExam.content,
         [partKey]: {
           ...selectedExam.content[partKey],
-          audioUrl: data.audioUrl,
+          audioUrl: res.data.audioUrl,
         },
       };
       setSelectedExam({ ...selectedExam, content: nextContent });
       setJsonDraft(JSON.stringify(nextContent, null, 2));
-      setStatusMsg(`Neue Audiodatei für ${partKey.toUpperCase()} hochgeladen (bitte noch speichern).`);
+      setStatusMsg(
+        `Neue Audiodatei für ${partKey.toUpperCase()} hochgeladen (bitte noch speichern).`
+      );
     } else {
-      setErrorMsg(data.error ?? 'Upload fehlgeschlagen.');
+      setErrorMsg(res.error ?? 'Upload fehlgeschlagen.');
     }
   };
 
@@ -272,8 +311,32 @@ export function AdminStudioClient({
             <span>Neuen B1-Modelltest anlegen</span>
           </button>
 
+          <div className="flex flex-wrap gap-1.5">
+            {(['mock', 'lesen', 'grammar', 'listening', 'all'] as const).map(
+              (cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`rounded px-2 py-1 text-[11px] font-bold transition-colors ${
+                    categoryFilter === cat
+                      ? 'bg-[#182230] text-white'
+                      : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {cat === 'all' ? 'Alle' : cat}
+                </button>
+              )
+            )}
+          </div>
+
           <div className="space-y-2">
-            {exams.map((ex) => {
+            {exams
+              .filter(
+                (ex) =>
+                  categoryFilter === 'all' || ex.category === categoryFilter
+              )
+              .map((ex) => {
               const isSelected = selectedExam?.id === ex.id;
               return (
                 <div
@@ -289,15 +352,20 @@ export function AdminStudioClient({
                       <div className="text-sm font-bold text-slate-900">
                         {ex.title}
                       </div>
-                      <span
-                        className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          ex.isPublished
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {ex.isPublished ? 'Veröffentlicht' : 'Entwurf'}
-                      </span>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            ex.isPublished
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {ex.isPublished ? 'Veröffentlicht' : 'Entwurf'}
+                        </span>
+                        <span className="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-800">
+                          {ex.category}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <div className="mt-3 flex items-center gap-1.5">
@@ -405,6 +473,29 @@ export function AdminStudioClient({
               {/* TAB: Meta */}
               {editorTab === 'meta' && (
                 <div className="space-y-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Kategorie
+                    </label>
+                    <select
+                      value={selectedExam.category}
+                      onChange={(e) =>
+                        setSelectedExam({
+                          ...selectedExam,
+                          category: e.target.value as ExamCategory,
+                        })
+                      }
+                      className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      {(Object.keys(CATEGORY_LABELS) as ExamCategory[]).map(
+                        (cat) => (
+                          <option key={cat} value={cat}>
+                            {CATEGORY_LABELS[cat]}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold text-slate-700">
                       Prüfungstitel

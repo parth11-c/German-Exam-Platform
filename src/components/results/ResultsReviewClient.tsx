@@ -14,11 +14,14 @@ import {
 } from 'lucide-react';
 import type {
   AttemptRecord,
+  ExamCategory,
   ExamRecord,
   OralScoreInput,
   SafeUser,
   WritingRubric,
 } from '@/types/exam';
+import { getCategorySpec, normalizeExamCategory } from '@/lib/exam-categories';
+import { safeFetchJson } from '@/lib/safe-fetch';
 
 interface ResultsReviewClientProps {
   exam: ExamRecord;
@@ -40,6 +43,26 @@ export function ResultsReviewClient({
 }: ResultsReviewClientProps) {
   const [attempt, setAttempt] = useState<AttemptRecord>(initialAttempt);
   const score = attempt.scoreSummary!;
+  const category: ExamCategory = normalizeExamCategory(
+    score.category ?? exam.category
+  );
+  const categorySpec = getCategorySpec(category);
+  const isStandalone = category !== 'mock';
+  const focusPoints = score.focusTotalPoints ?? score.writtenTotalPoints;
+  const focusMax = score.focusMaxPoints ?? categorySpec.maxPoints;
+  const focusThreshold = score.focusPassThreshold ?? categorySpec.passThreshold;
+  const categoryResultTitle: Record<ExamCategory, string> = {
+    mock: 'telc Deutsch B1 · Ergebnisübersicht',
+    lesen: 'telc Deutsch B1 · Lesen-Test Ergebnis',
+    grammar: 'telc Deutsch B1 · Grammatik-Test Ergebnis',
+    listening: 'telc Deutsch B1 · Hörverstehen-Test Ergebnis',
+  };
+  const focusSummaryLabel: Record<ExamCategory, string> = {
+    mock: 'Schriftlich gesamt',
+    lesen: 'Leseverstehen gesamt',
+    grammar: 'Sprachbausteine gesamt',
+    listening: 'Hörverstehen gesamt',
+  };
   const [activeTab, setActiveTab] = useState<
     'overview' | 'lv' | 'sb' | 'hv' | 'sa'
   >('overview');
@@ -59,8 +82,9 @@ export function ResultsReviewClient({
   const saveEvaluation = async () => {
     setSavingEval(true);
     setEvalSavedMsg('');
-    try {
-      const res = await fetch(`/api/attempts/${attempt.id}`, {
+    const res = await safeFetchJson<{ attempt?: AttemptRecord }>(
+      `/api/attempts/${attempt.id}`,
+      {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -68,15 +92,19 @@ export function ResultsReviewClient({
           writingRubric: rubric,
           oralScore: includeOral ? oral : null,
         }),
-      });
-      const data = (await res.json()) as { attempt?: AttemptRecord };
-      if (res.ok && data.attempt) {
-        setAttempt(data.attempt);
-        setEvalSavedMsg('Bewertung aktualisiert.');
       }
-    } finally {
-      setSavingEval(false);
+    );
+    if (res.ok && res.data?.attempt) {
+      setAttempt(res.data.attempt);
+      setEvalSavedMsg('Bewertung aktualisiert.');
+    } else {
+      setEvalSavedMsg(
+        res.offline
+          ? 'Offline – Bewertung konnte nicht gespeichert werden.'
+          : res.error ?? 'Bewertung konnte nicht gespeichert werden.'
+      );
     }
+    setSavingEval(false);
   };
 
   const { content } = exam;
@@ -100,28 +128,20 @@ export function ResultsReviewClient({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#E3E5E9] text-slate-900">
+    <div className="studio-backdrop flex min-h-dvh flex-col text-slate-900">
       {/* Header */}
-      <header className="no-print bg-gradient-to-b from-[#0A1F44] to-[#0D2754] px-4 py-2 text-white sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+      <header className="no-print border-b border-slate-900/[0.06] bg-white/85 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-[56px] w-[60px] shrink-0 flex-col justify-between bg-[#CE1329] p-1.5 shadow-sm">
-              <div className="flex items-start pt-0.5">
-                <span className="mr-0.5 mt-1.5 inline-block h-1.5 w-1.5 rounded-full bg-white/90" />
-                <span className="text-[20px] font-extrabold leading-none tracking-tight text-white">
-                  telc
-                </span>
-              </div>
-              <div className="text-[6px] font-bold tracking-[0.09em] text-white/95 uppercase">
-                LANGUAGE TESTS
-              </div>
-            </div>
+            <span className="inline-flex h-9 items-center justify-center rounded-xl bg-[#CE1329] px-2.5 text-xs font-extrabold tracking-tight text-white">
+              telc
+            </span>
             <div>
-              <h1 className="text-sm font-bold sm:text-base">
-                Ergebnisblatt &amp; Auswertung · {exam.title}
+              <h1 className="text-sm font-semibold text-slate-950 sm:text-base">
+                {exam.title.replace(/^telc Deutsch B1\s*·\s*/i, '')}
               </h1>
-              <p className="text-xs text-slate-300">
-                Teilnehmer/in: {user.name} · Kennung: {user.candidateNumber}
+              <p className="text-xs text-slate-500">
+                {user.name} · {user.candidateNumber}
               </p>
             </div>
           </div>
@@ -129,28 +149,25 @@ export function ResultsReviewClient({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded border border-[#4E7DC2] bg-[#164A9E] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1D5BBF]"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Drucken / PDF</span>
             </button>
             <Link
-              href="/telc"
-              className="inline-flex items-center gap-1.5 rounded border border-[#5EA1F6] bg-gradient-to-b from-[#2B82F6] to-[#1158C7] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110"
+              href={`/telc/${category}`}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Zurück zu den telc Tests</span>
+              <span>Zurück zu den Tests</span>
             </Link>
           </div>
         </div>
       </header>
-      <div className="no-print bg-[#1B3B71] px-4 py-1.5 text-xs font-bold tracking-wide text-white sm:px-6">
-        <div className="mx-auto max-w-6xl">AUSWERTUNG &amp; LÖSUNGSHINWEISE</div>
-      </div>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         {/* Official Score Certificate Header */}
-        <section className="rounded-md border border-slate-300 bg-white p-6 shadow-xs">
+        <section className="studio-card rounded-3xl p-6 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div className="flex items-center gap-3">
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#C8102E]">
@@ -158,7 +175,7 @@ export function ResultsReviewClient({
               </span>
               <div>
                 <h2 className="text-xl font-bold text-slate-900">
-                  telc Deutsch B1 · Ergebnisübersicht
+                  {categoryResultTitle[category]}
                 </h2>
                 <p className="text-xs text-slate-500" suppressHydrationWarning>
                   Abgegeben am{' '}
@@ -189,65 +206,113 @@ export function ResultsReviewClient({
             </div>
           </div>
 
-          {/* 4 Subtests Summary Grid */}
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-xs font-semibold text-slate-500">
-                Leseverstehen
+          {/* Subtests Summary Grid */}
+          {!isStandalone ? (
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-xs font-semibold text-slate-500">
+                  Leseverstehen
+                </div>
+                <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                  {score.leseverstehenPoints}{' '}
+                  <span className="text-sm font-normal text-slate-500">/ 75</span>
+                </div>
               </div>
-              <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-                {score.leseverstehenPoints}{' '}
-                <span className="text-sm font-normal text-slate-500">/ 75</span>
+              <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-xs font-semibold text-slate-500">
+                  Sprachbausteine
+                </div>
+                <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                  {score.sprachbausteinePoints}{' '}
+                  <span className="text-sm font-normal text-slate-500">/ 30</span>
+                </div>
+              </div>
+              <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-xs font-semibold text-slate-500">
+                  Hörverstehen
+                </div>
+                <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                  {score.hoerverstehenPoints}{' '}
+                  <span className="text-sm font-normal text-slate-500">/ 75</span>
+                </div>
+              </div>
+              <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-xs font-semibold text-slate-500">
+                  Schriftlicher Ausdruck
+                </div>
+                <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                  {score.schriftlicherAusdruckPoints}{' '}
+                  <span className="text-sm font-normal text-slate-500">/ 45</span>
+                </div>
+              </div>
+              <div
+                className={`rounded border p-3.5 ${
+                  score.writtenPassed
+                    ? 'border-emerald-300 bg-emerald-50/70'
+                    : 'border-red-300 bg-red-50/70'
+                }`}
+              >
+                <div className="text-xs font-bold uppercase text-slate-700">
+                  {focusSummaryLabel.mock}
+                </div>
+                <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                  {score.writtenTotalPoints}{' '}
+                  <span className="text-sm font-normal text-slate-600">/ 225</span>
+                </div>
+                <div className="mt-0.5 text-[11px] font-bold text-slate-600">
+                  Bestehensgrenze: 135 Pkt. (60 %)
+                </div>
               </div>
             </div>
-            <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-xs font-semibold text-slate-500">
-                Sprachbausteine
-              </div>
-              <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-                {score.sprachbausteinePoints}{' '}
-                <span className="text-sm font-normal text-slate-500">/ 30</span>
-              </div>
-            </div>
-            <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-xs font-semibold text-slate-500">
-                Hörverstehen
-              </div>
-              <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-                {score.hoerverstehenPoints}{' '}
-                <span className="text-sm font-normal text-slate-500">/ 75</span>
-              </div>
-            </div>
-            <div className="rounded border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-xs font-semibold text-slate-500">
-                Schriftlicher Ausdruck
-              </div>
-              <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-                {score.schriftlicherAusdruckPoints}{' '}
-                <span className="text-sm font-normal text-slate-500">/ 45</span>
-              </div>
-            </div>
+          ) : (
             <div
-              className={`rounded border p-3.5 ${
-                score.writtenPassed
-                  ? 'border-emerald-300 bg-emerald-50/70'
-                  : 'border-red-300 bg-red-50/70'
+              className={`mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+                score.sections.length === 2 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
               }`}
             >
-              <div className="text-xs font-bold uppercase text-slate-700">
-                Schriftlich gesamt
-              </div>
-              <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-                {score.writtenTotalPoints}{' '}
-                <span className="text-sm font-normal text-slate-600">/ 225</span>
-              </div>
-              <div className="mt-0.5 text-[11px] font-bold text-slate-600">
-                Bestehensgrenze: 135 Pkt. (60 %)
+              {score.sections.map((sec) => (
+                <div
+                  key={sec.id}
+                  className="rounded border border-slate-200 bg-slate-50 p-3.5"
+                >
+                  <div className="text-xs font-semibold text-slate-500">
+                    {sec.label}
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                    {sec.pointsEarned}{' '}
+                    <span className="text-sm font-normal text-slate-500">
+                      / {sec.maxPoints}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] font-medium text-slate-500">
+                    {sec.correctCount} / {sec.totalItems} richtig
+                  </div>
+                </div>
+              ))}
+              <div
+                className={`rounded border p-3.5 ${
+                  score.writtenPassed
+                    ? 'border-emerald-300 bg-emerald-50/70'
+                    : 'border-red-300 bg-red-50/70'
+                }`}
+              >
+                <div className="text-xs font-bold uppercase text-slate-700">
+                  {focusSummaryLabel[category]}
+                </div>
+                <div className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                  {focusPoints}{' '}
+                  <span className="text-sm font-normal text-slate-600">
+                    / {focusMax}
+                  </span>
+                </div>
+                <div className="mt-0.5 text-[11px] font-bold text-slate-600">
+                  Bestehensgrenze: {focusThreshold} Pkt. (60 %)
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
-          {score.combinedTotalPoints !== null && (
+          {!isStandalone && score.combinedTotalPoints !== null && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-slate-300 bg-[#182230] px-4 py-3 text-white">
               <div>
                 <span className="text-xs text-slate-300">
@@ -272,14 +337,27 @@ export function ResultsReviewClient({
         <div
           role="tablist"
           aria-label="Detailansicht der Prüfungsteile"
-          className="no-print flex overflow-x-auto rounded-t-md border border-slate-300 bg-white"
+          className="studio-card no-print flex gap-1 overflow-x-auto rounded-2xl p-1.5"
         >
           {[
-            { id: 'overview', label: 'Teilpunktzahlen & Bewertung' },
-            { id: 'lv', label: 'Leseverstehen (1–20)' },
-            { id: 'sb', label: 'Sprachbausteine (21–40)' },
-            { id: 'hv', label: 'Hörverstehen (41–60) & Transkripte' },
-            { id: 'sa', label: 'Schriftlicher Ausdruck & Musterlösung' },
+            {
+              id: 'overview',
+              label: isStandalone
+                ? 'Teilpunktzahlen'
+                : 'Teilpunktzahlen & Bewertung',
+            },
+            ...(category === 'mock' || category === 'lesen'
+              ? [{ id: 'lv', label: 'Leseverstehen (1–20)' }]
+              : []),
+            ...(category === 'mock' || category === 'grammar'
+              ? [{ id: 'sb', label: 'Sprachbausteine (21–40)' }]
+              : []),
+            ...(category === 'mock' || category === 'listening'
+              ? [{ id: 'hv', label: 'Hörverstehen (41–60) & Transkripte' }]
+              : []),
+            ...(category === 'mock'
+              ? [{ id: 'sa', label: 'Schriftlicher Ausdruck & Musterlösung' }]
+              : []),
           ].map((tab) => {
             const isSel = activeTab === tab.id;
             return (
@@ -291,16 +369,13 @@ export function ResultsReviewClient({
                 onClick={() =>
                   setActiveTab(tab.id as 'overview' | 'lv' | 'sb' | 'hv' | 'sa')
                 }
-                className={`relative shrink-0 px-4 py-3 text-xs font-bold transition-colors sm:text-sm ${
+                className={`shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
                   isSel
-                    ? 'text-[#C8102E]'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-slate-950 text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
                 }`}
               >
                 {tab.label}
-                {isSel && (
-                  <span className="absolute inset-x-0 bottom-0 h-[3px] bg-[#C8102E]" />
-                )}
               </button>
             );
           })}
@@ -346,8 +421,9 @@ export function ResultsReviewClient({
               </table>
             </section>
 
-            {/* Interactive telc B1 Writing Rubric + Oral Score */}
-            <section className="space-y-5 rounded-md border border-slate-300 bg-white p-5 shadow-xs">
+            {/* Interactive telc B1 Writing Rubric + Oral Score (Full Mock only) */}
+            {!isStandalone ? (
+              <section className="space-y-5 rounded-md border border-slate-300 bg-white p-5 shadow-xs">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
                   Bewertungsraster Schriftlicher Ausdruck (max. 45 Pkt.)
@@ -496,6 +572,61 @@ export function ResultsReviewClient({
                 </button>
               </div>
             </section>
+            ) : (
+              <section className="flex flex-col justify-between space-y-5 rounded-md border border-slate-300 bg-white p-5 shadow-xs">
+                <div className="space-y-3">
+                  <h3 className="text-base font-bold text-slate-900">
+                    Auswertung · {focusSummaryLabel[category]}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    Dieser separate Test bewertet ausschließlich die Aufgaben dieses
+                    Prüfungsteils aus dem Modelltest. Die Bestehensgrenze von 60 %
+                    entspricht <strong>{focusThreshold}</strong> von{' '}
+                    <strong>{focusMax} Punkten</strong>.
+                  </p>
+                  <div className="rounded border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+                    <div className="flex items-center justify-between py-1">
+                      <span>Erreichte Punktzahl</span>
+                      <span className="font-mono font-bold text-slate-900">
+                        {focusPoints} / {focusMax} Pkt.
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-slate-200 py-1">
+                      <span>Prüfungszeit</span>
+                      <span className="font-mono font-semibold text-slate-800">
+                        {categorySpec.totalMinutes} Min.
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-slate-200 py-1">
+                      <span>Status</span>
+                      <span
+                        className={`font-bold ${
+                          score.writtenPassed
+                            ? 'text-emerald-700'
+                            : 'text-red-700'
+                        }`}
+                      >
+                        {score.gradeLabel}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  <Link
+                    href={`/telc/${category}`}
+                    className="inline-flex items-center gap-1.5 rounded bg-[#182230] px-4 py-2 text-xs font-bold text-white hover:bg-[#243246]"
+                  >
+                    Weitere Tests dieser Kategorie
+                  </Link>
+                  <Link
+                    href="/telc/mock"
+                    className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                  >
+                    Zum kompletten Modelltest (225 Pkt.)
+                  </Link>
+                </div>
+              </section>
+            )}
           </div>
         )}
 

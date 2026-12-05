@@ -14,6 +14,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { ExamMode, ExamSummary, SafeUser } from '@/types/exam';
+import { getCategorySpec } from '@/lib/exam-categories';
+import { safeFetchJson } from '@/lib/safe-fetch';
 import { SiteNavbar } from '@/components/SiteNavbar';
 import { SiteFooter } from '@/components/SiteFooter';
 import { useSiteLocale } from '@/components/SiteLanguageContext';
@@ -28,6 +30,8 @@ export function ExamPreflightClient({ exam, user }: ExamPreflightClientProps) {
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
   const audioRef = useRef<HTMLAudioElement>(null);
+  const spec = getCategorySpec(exam.category);
+  const category = spec.id;
 
   const [audioTested, setAudioTested] = useState(false);
   const [rulesConfirmed, setRulesConfirmed] = useState(false);
@@ -64,222 +68,232 @@ export function ExamPreflightClient({ exam, user }: ExamPreflightClientProps) {
       }
     }
 
-    try {
-      const res = await fetch('/api/attempts', {
+    const res = await safeFetchJson<{ attempt?: { id: string } }>(
+      '/api/attempts',
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ examId: exam.id, mode }),
-      });
-      const data = (await res.json()) as {
-        attempt?: { id: string };
-        error?: string;
-      };
-      if (!res.ok || !data.attempt) {
-        throw new Error(
-          data.error ?? (isEn ? 'Failed to start exam.' : 'Start fehlgeschlagen.')
-        );
       }
-      router.push(`/attempt/${data.attempt.id}`);
-    } catch (err) {
+    );
+    if (!res.ok || !res.data?.attempt) {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isEn
-            ? 'Failed to start exam.'
-            : 'Start fehlgeschlagen.'
+        res.offline
+          ? isEn
+            ? 'You are currently offline. Please check your connection and try again.'
+            : 'Keine Internetverbindung. Bitte Verbindung prüfen und erneut starten.'
+          : res.error ??
+            (isEn ? 'Failed to start exam.' : 'Start fehlgeschlagen.')
       );
       setIsStarting(false);
+      return;
     }
+    router.push(`/attempt/${res.data.attempt.id}`);
   };
 
   return (
     <div
       lang={locale}
-      className="flex min-h-dvh flex-col bg-[#F8FAFC] text-slate-900"
+      className="studio-backdrop flex min-h-dvh flex-col text-slate-900"
     >
       <SiteNavbar user={user} />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-5 px-4 py-8 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 py-12 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
           <Link
-            href="/telc"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900"
+            href={`/telc/${category}`}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-950"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
-              {isEn ? 'Back to telc Tests' : 'Zurück zu den telc Tests'}
+              {isEn ? 'Back to tests' : 'Zurück zu den Tests'}
             </span>
           </Link>
-          <span className="rounded-full bg-slate-200/70 px-3 py-1 text-xs font-semibold text-slate-700">
-            {isEn ? 'System Check & Exam Launch' : 'Systemcheck & Prüfungsstart'}
+          <span className="font-mono text-xs text-slate-400 tabular-nums">
+            {user.name} · {user.candidateNumber}
           </span>
         </div>
 
-        {/* Exam Summary Card */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+        {/* Clean Exam Summary Card */}
+        <section className="studio-card rounded-3xl p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
             <div>
-              <span className="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-[#CE1329]">
-                telc Deutsch - {exam.level} · Zertifikat Deutsch
+              <span className="text-xs font-semibold tracking-wide text-[#CE1329] uppercase">
+                telc Deutsch {exam.level} ·{' '}
+                {category === 'mock'
+                  ? isEn
+                    ? 'Full Mock Exam'
+                    : 'Kompletter Modelltest'
+                  : category === 'lesen'
+                    ? isEn
+                      ? 'Lesen (Part 1–3)'
+                      : 'Lesen (Teil 1–3)'
+                    : category === 'grammar'
+                      ? isEn
+                        ? 'Grammar (SB 1 & 2)'
+                        : 'Grammatik (SB 1 & 2)'
+                      : isEn
+                        ? 'Listening (Part 1–3)'
+                        : 'Hörverstehen (Teil 1–3)'}
               </span>
-              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950">
-                {exam.title}
+              <h1 className="studio-heading mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-slate-950">
+                {exam.title.replace(/^telc Deutsch B1\s*·\s*/i, '')}
               </h1>
-              <p className="mt-0.5 text-xs font-medium text-slate-500">
-                {exam.subtitle}
-              </p>
+              <p className="mt-1 text-xs text-slate-500">{exam.subtitle}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
-              <div className="font-bold text-slate-500 uppercase">
-                {isEn ? 'Candidate' : 'Teilnehmer'}
+            <div className="text-right font-mono text-xs text-slate-500 tabular-nums">
+              <div className="font-semibold text-slate-950">
+                {spec.totalMinutes} min · {spec.maxPoints} pts
               </div>
-              <div className="mt-0.5 font-bold text-slate-950">{user.name}</div>
-              <div className="font-mono text-slate-600">{user.candidateNumber}</div>
+              <div>
+                {isEn ? 'Pass mark' : 'Ab'} {spec.passThreshold} /{' '}
+                {spec.maxPoints}
+              </div>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-[11px] font-bold text-slate-500 uppercase">
-                {isEn ? 'Subtest 1 · 90 min' : 'Untertest 1 · 90 Min'}
+          {category === 'mock' && (
+            <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                <div className="font-semibold text-slate-950">
+                  {isEn ? 'Reading & Grammar' : 'Lesen & SB'}
+                </div>
+                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                  90 min · 105 pts
+                </div>
               </div>
-              <div className="mt-1 text-sm font-bold text-slate-900">
-                Leseverstehen &amp; Sprachbausteine
+              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                <div className="font-semibold text-slate-950">
+                  {isEn ? 'Listening' : 'Hörverstehen'}
+                </div>
+                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                  30 min · 75 pts
+                </div>
               </div>
-              <p className="mt-0.5 text-xs text-slate-600">
-                {isEn ? '40 items · 105 points' : '40 Aufgaben · 105 Punkte'}
-              </p>
+              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                <div className="font-semibold text-slate-950">
+                  {isEn ? 'Writing' : 'Schreiben'}
+                </div>
+                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                  30 min · 45 pts
+                </div>
+              </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-[11px] font-bold text-slate-500 uppercase">
-                {isEn ? 'Subtest 2 · 30 min' : 'Untertest 2 · 30 Min'}
-              </div>
-              <div className="mt-1 text-sm font-bold text-slate-900">
-                Hörverstehen (Teil 1–3)
-              </div>
-              <p className="mt-0.5 text-xs text-slate-600">
-                {isEn ? '20 statements · 75 points' : '20 Aussagen · 75 Punkte'}
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <div className="text-[11px] font-bold text-slate-500 uppercase">
-                {isEn ? 'Subtest 3 · 30 min' : 'Untertest 3 · 30 Min'}
-              </div>
-              <div className="mt-1 text-sm font-bold text-slate-900">
-                Schreiben (Teil 1)
-              </div>
-              <p className="mt-0.5 text-xs text-slate-600">
-                {isEn ? 'Letter / Email · 45 points' : 'Brief / E-Mail · 45 Punkte'}
-              </p>
-            </div>
-          </div>
+          )}
         </section>
 
-        {/* Audio Check */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+        {/* Audio Check (only when test has Listening) */}
+        {spec.requiresAudioCheck && (
+          <section className="studio-card flex flex-wrap items-center justify-between gap-4 rounded-3xl px-7 py-5">
+            <div className="flex items-center gap-3.5">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
                 <Headphones className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-sm font-bold text-slate-950">
-                  {isEn
-                    ? '1. Headphone & Audio Check'
-                    : '1. Kopfhörer- und Audiotest'}
+                <h2 className="text-sm font-semibold text-slate-950">
+                  {isEn ? 'Audio Check' : 'Audiotest'}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="text-xs text-slate-500">
                   {isEn
-                    ? 'Play the test announcement and adjust your volume comfortably.'
-                    : 'Spielen Sie die Testansage ab und stellen Sie Ihre Lautstärke angenehm ein.'}
+                    ? 'Test your headphones before starting.'
+                    : 'Kopfhörer vor dem Start kurz testen.'}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <audio ref={audioRef} src="/audio/audiocheck.m4a" preload="auto" />
+              <audio
+                ref={audioRef}
+                src="/audio/audiocheck.m4a"
+                preload="auto"
+                onError={() =>
+                  setErrorMsg(
+                    isEn
+                      ? 'Test audio could not be loaded.'
+                      : 'Testansage konnte nicht geladen werden.'
+                  )
+                }
+              />
               <button
                 type="button"
                 onClick={handlePlayAudioTest}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>
-                  {isEn ? 'Play test audio' : 'Testansage abspielen'}
-                </span>
+                <span>{isEn ? 'Play test' : 'Abspielen'}</span>
               </button>
               {audioTested && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  {isEn ? 'Verified' : 'Geprüft'}
+                  {isEn ? 'OK' : 'Geprüft'}
                 </span>
               )}
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* Mode Selection */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="mb-3 text-sm font-bold text-slate-950">
-            {isEn ? '2. Choose Exam Mode' : '2. Prüfungsmodus wählen'}
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setMode('strict')}
-              className={`flex flex-col rounded-xl border p-4 text-left transition-colors ${
-                mode === 'strict'
-                  ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
-                  : 'border-slate-200 bg-white hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-950">
-                <Lock className="h-3.5 w-3.5 text-[#CE1329]" aria-hidden="true" />
-                <span>
+        {/* Mode Selection & Start */}
+        <section className="studio-card space-y-5 rounded-3xl p-7">
+          <div>
+            <h2 className="mb-3.5 text-sm font-semibold text-slate-950">
+              {isEn ? 'Exam Mode' : 'Prüfungsmodus'}
+            </h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setMode('strict')}
+                className={`flex flex-col rounded-2xl border p-4 text-left transition-all ${
+                  mode === 'strict'
+                    ? 'border-slate-900 bg-slate-50/90 shadow-2xs'
+                    : 'border-slate-200/80 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-950">
+                  <Lock
+                    className="h-3.5 w-3.5 text-[#CE1329]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isEn ? 'Official Mode (Strict)' : 'Originalmodus (Streng)'}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {spec.requiresAudioCheck
+                    ? isEn
+                      ? `Timed (${spec.totalMinutes} min) · Listening replays locked.`
+                      : `Mit Timer (${spec.totalMinutes} Min.) · Feste Audio-Wiedergabe.`
+                    : isEn
+                      ? `Timed (${spec.totalMinutes} min) · Authentic exam rules.`
+                      : `Mit Timer (${spec.totalMinutes} Min.) · Originalbedingungen.`}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMode('practice')}
+                className={`flex flex-col rounded-2xl border p-4 text-left transition-all ${
+                  mode === 'practice'
+                    ? 'border-slate-900 bg-slate-50/90 shadow-2xs'
+                    : 'border-slate-200/80 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-950">
+                  <Volume2
+                    className="h-3.5 w-3.5 text-emerald-700"
+                    aria-hidden="true"
+                  />
+                  <span>{isEn ? 'Practice Mode' : 'Übungsmodus'}</span>
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500">
                   {isEn
-                    ? 'Official Exam Mode (Strict)'
-                    : 'Originalprüfungsmodus (Streng)'}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                {isEn
-                  ? 'Completed subtests are locked; Listening Part 1 plays 1× and Parts 2 & 3 play 2×; spellcheck disabled.'
-                  : 'Abgeschlossene Untertests werden gesperrt; HV Teil 1 wird 1× und Teil 2 & 3 werden 2× abgespielt; ohne Rechtschreibprüfung.'}
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMode('practice')}
-              className={`flex flex-col rounded-xl border p-4 text-left transition-colors ${
-                mode === 'practice'
-                  ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
-                  : 'border-slate-200 bg-white hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-950">
-                <Volume2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                <span>
-                  {isEn
-                    ? 'Practice Mode (Free Navigation)'
-                    : 'Übungsmodus (Freie Navigation)'}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                {isEn
-                  ? 'Identical exam interface with free module switching and unlimited audio replays.'
-                  : 'Identische Prüfungsoberfläche mit freiem Modulwechsel und unbegrenzter Audiowiederholung.'}
-              </p>
-            </button>
+                    ? 'Relaxed navigation with unlimited audio replays.'
+                    : 'Freie Navigation und unbegrenzte Audiowiederholung.'}
+                </p>
+              </button>
+            </div>
           </div>
-        </section>
 
-        {/* Confirm & Start */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <h2 className="mb-3 text-sm font-bold text-slate-950">
-            {isEn ? '3. Confirmation & Start' : '3. Bestätigung & Start'}
-          </h2>
-          <div className="space-y-2.5 text-xs text-slate-700">
+          <div className="space-y-2.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
             <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
@@ -289,50 +303,51 @@ export function ExamPreflightClient({ exam, user }: ExamPreflightClientProps) {
               />
               <span>
                 {isEn
-                  ? 'I confirm the exam conditions (90 + 30 + 30 min, pass threshold 135/225 points). Clicking “Start Exam Now” opens the digital telc exam interface.'
-                  : 'Ich bestätige die Prüfungsbedingungen (90 + 30 + 30 Min., Bestehensgrenze 135/225 Punkte). Mit Klick auf „Prüfung jetzt starten“ öffnet sich die digitale telc-Prüfungsoberfläche.'}
+                  ? `I'm ready to begin (${spec.totalMinutes} min · pass mark ${spec.passThreshold}/${spec.maxPoints} pts).`
+                  : `Ich bestätige die Testbedingungen (${spec.totalMinutes} Min. · Bestehen ab ${spec.passThreshold}/${spec.maxPoints} Pkt.).`}
               </span>
             </label>
-            <label className="flex cursor-pointer items-start gap-2.5 text-slate-600">
+            <label className="flex cursor-pointer items-center gap-2.5 text-slate-500">
               <input
                 type="checkbox"
                 checked={requestKioskFullscreen}
                 onChange={(e) => setRequestKioskFullscreen(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-slate-900"
+                className="h-4 w-4 accent-slate-900"
               />
               <span className="inline-flex items-center gap-1">
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {isEn
-                  ? 'Enable fullscreen mode on start'
-                  : 'Vollbildmodus beim Start aktivieren'}
+                <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                {isEn ? 'Open in fullscreen' : 'Im Vollbild starten'}
               </span>
             </label>
           </div>
 
           {errorMsg && (
-            <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
               {errorMsg}
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-              {isEn ? 'Auto-save enabled' : 'Automatische Speicherung aktiv'}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+              <ShieldCheck
+                className="h-3.5 w-3.5 text-emerald-600"
+                aria-hidden="true"
+              />
+              {isEn ? 'Auto-save enabled' : 'Automatisch gespeichert'}
             </span>
             <button
               type="button"
               disabled={!rulesConfirmed || isStarting}
               onClick={handleStartExam}
-              className="rounded-xl bg-[#CE1329] px-6 py-2.5 text-xs font-bold tracking-wide text-white uppercase shadow-xs transition-colors hover:bg-[#A60D1F] disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-10 rounded-full bg-slate-950 px-6 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#CE1329] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isStarting
                 ? isEn
-                  ? 'LOADING EXAM…'
-                  : 'PRÜFUNG WIRD GELADEN…'
+                  ? 'Starting…'
+                  : 'Wird gestartet…'
                 : isEn
-                  ? 'START EXAM NOW'
-                  : 'PRÜFUNG JETZT STARTEN'}
+                  ? 'Start Exam Now'
+                  : 'Prüfung jetzt starten'}
             </button>
           </div>
         </section>

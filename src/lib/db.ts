@@ -3,9 +3,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { SEED_EXAMS } from '@/lib/seed-data';
-import { DEFAULT_TIMERS, computeTelcB1Score } from '@/lib/scoring';
+import { getCategorySpec, normalizeExamCategory } from '@/lib/exam-categories';
+import { computeTelcB1Score } from '@/lib/scoring';
 import type {
   AttemptRecord,
+  ExamCategory,
   ExamMode,
   ExamModuleId,
   ExamRecord,
@@ -45,6 +47,7 @@ export function getDb(): DatabaseSync {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     _db = new DatabaseSync(DB_PATH);
     _db.exec('PRAGMA journal_mode = WAL;');
+    _db.exec('PRAGMA busy_timeout = 5000;');
     _db.exec('PRAGMA foreign_keys = ON;');
   }
   if (!_initialized) {
@@ -80,6 +83,7 @@ function initSchema(db: DatabaseSync) {
       slug TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
       level TEXT NOT NULL DEFAULT 'B1',
+      category TEXT NOT NULL DEFAULT 'mock',
       subtitle TEXT NOT NULL,
       description TEXT NOT NULL,
       is_published INTEGER NOT NULL DEFAULT 1,
@@ -143,19 +147,25 @@ function initSchema(db: DatabaseSync) {
     );
   }
 
+  const examColumns = db.prepare('PRAGMA table_info(exams)').all() as { name: string }[];
+  if (!examColumns.some((col) => col.name === 'category')) {
+    db.exec(`ALTER TABLE exams ADD COLUMN category TEXT NOT NULL DEFAULT 'mock';`);
+  }
+
   // Remove legacy starter mock exams and any attempts linked to them
   db.exec(`
     DELETE FROM attempts WHERE exam_id IN ('exam-telc-b1-mt1', 'exam-telc-b1-mt2');
     DELETE FROM exams WHERE id IN ('exam-telc-b1-mt1', 'exam-telc-b1-mt2');
   `);
 
-  // Sync all PDF-derived B1 mock exams cleanly in sequential order
+  // Sync all PDF-derived B1 mock & section tests cleanly in sequential order
   const upsertExam = db.prepare(`
-    INSERT INTO exams (id, slug, title, level, subtitle, description, is_published, created_by, created_at, updated_at, content_json)
-    VALUES (?, ?, ?, 'B1', ?, ?, ?, 'user-demo-admin', ?, ?, ?)
+    INSERT INTO exams (id, slug, title, level, category, subtitle, description, is_published, created_by, created_at, updated_at, content_json)
+    VALUES (?, ?, ?, 'B1', ?, ?, ?, ?, 'user-demo-admin', ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       slug = excluded.slug,
       title = excluded.title,
+      category = excluded.category,
       subtitle = excluded.subtitle,
       description = excluded.description,
       is_published = excluded.is_published,
@@ -167,11 +177,12 @@ function initSchema(db: DatabaseSync) {
   db.exec('BEGIN');
   try {
     SEED_EXAMS.forEach((exam, idx) => {
-      const createdAt = `2026-01-01T00:00:${String(idx + 1).padStart(2, '0')}.000Z`;
+      const createdAt = new Date(Date.UTC(2026, 0, 1, 0, 0, idx + 1)).toISOString();
       upsertExam.run(
         exam.id,
         exam.slug,
         exam.title,
+        exam.category,
         exam.subtitle,
         exam.description,
         exam.isPublished ? 1 : 0,
@@ -200,14 +211,15 @@ export function mapUserRow(row: Record<string, unknown>): SafeUser {
 export function listExams(includeUnpublished = false): ExamSummary[] {
   const db = getDb();
   const sql = includeUnpublished
-    ? 'SELECT id, slug, title, level, subtitle, description, is_published, created_at, updated_at FROM exams ORDER BY created_at ASC, id ASC'
-    : 'SELECT id, slug, title, level, subtitle, description, is_published, created_at, updated_at FROM exams WHERE is_published = 1 ORDER BY created_at ASC, id ASC';
+    ? 'SELECT id, slug, title, level, category, subtitle, description, is_published, created_at, updated_at FROM exams ORDER BY created_at ASC, id ASC'
+    : 'SELECT id, slug, title, level, category, subtitle, description, is_published, created_at, updated_at FROM exams WHERE is_published = 1 ORDER BY created_at ASC, id ASC';
   const rows = db.prepare(sql).all() as Record<string, unknown>[];
   return rows.map((r) => ({
     id: String(r.id),
     slug: String(r.slug),
     title: String(r.title),
     level: 'B1',
+    category: normalizeExamCategory(r.category),
     subtitle: String(r.subtitle),
     description: String(r.description),
     isPublished: Number(r.is_published) === 1,
@@ -227,6 +239,7 @@ export function getExamById(idOrSlug: string): ExamRecord | null {
     slug: String(row.slug),
     title: String(row.title),
     level: 'B1',
+    category: normalizeExamCategory(row.category),
     subtitle: String(row.subtitle),
     description: String(row.description),
     isPublished: Number(row.is_published) === 1,
@@ -238,6 +251,7 @@ export function getExamById(idOrSlug: string): ExamRecord | null {
 
 export function createExam(input: {
   title: string;
+  category?: ExamCategory;
   subtitle: string;
   description: string;
   isPublished: boolean;
@@ -252,14 +266,16 @@ export function createExam(input: {
     .replace(/^-|-$/g, '') || 'telc-b1-test';
   const slug = `${baseSlug}-${id.slice(-4)}`;
   const now = new Date().toISOString();
+  const category = normalizeExamCategory(input.category);
 
   db.prepare(`
-    INSERT INTO exams (id, slug, title, level, subtitle, description, is_published, created_by, created_at, updated_at, content_json)
-    VALUES (?, ?, ?, 'B1', ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO exams (id, slug, title, level, category, subtitle, description, is_published, created_by, created_at, updated_at, content_json)
+    VALUES (?, ?, ?, 'B1', ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     slug,
     input.title,
+    category,
     input.subtitle,
     input.description,
     input.isPublished ? 1 : 0,
@@ -276,6 +292,7 @@ export function updateExam(
   id: string,
   input: {
     title?: string;
+    category?: ExamCategory;
     subtitle?: string;
     description?: string;
     isPublished?: boolean;
@@ -289,10 +306,11 @@ export function updateExam(
   const now = new Date().toISOString();
   db.prepare(`
     UPDATE exams
-    SET title = ?, subtitle = ?, description = ?, is_published = ?, updated_at = ?, content_json = ?
+    SET title = ?, category = ?, subtitle = ?, description = ?, is_published = ?, updated_at = ?, content_json = ?
     WHERE id = ?
   `).run(
     input.title ?? existing.title,
+    input.category ? normalizeExamCategory(input.category) : existing.category,
     input.subtitle ?? existing.subtitle,
     input.description ?? existing.description,
     input.isPublished !== undefined ? (input.isPublished ? 1 : 0) : existing.isPublished ? 1 : 0,
@@ -315,6 +333,7 @@ function mapAttemptRow(row: Record<string, unknown>): AttemptRecord {
     userId: String(row.user_id),
     examId: String(row.exam_id),
     examTitle: row.exam_title ? String(row.exam_title) : undefined,
+    examCategory: row.exam_category ? normalizeExamCategory(row.exam_category) : undefined,
     mode: row.mode === 'practice' ? 'practice' : 'strict',
     status: row.status === 'submitted' ? 'submitted' : 'in_progress',
     currentModule: (row.current_module as ExamModuleId) || 'reading_language',
@@ -347,9 +366,11 @@ export function createAttempt(
   mode: ExamMode
 ): AttemptRecord {
   const db = getDb();
+  const exam = getExamById(examId);
+  const spec = getCategorySpec(exam?.category);
   const id = `att-${crypto.randomUUID().slice(0, 12)}`;
   const now = new Date().toISOString();
-  const timers: ModuleTimers = { ...DEFAULT_TIMERS };
+  const timers: ModuleTimers = { ...spec.timers };
 
   db.prepare(`
     INSERT INTO attempts (
@@ -357,8 +378,8 @@ export function createAttempt(
       answers_json, flagged_json, strikethroughs_json, highlights_json,
       notes_text, writing_text, audio_play_counts_json,
       started_at, updated_at
-    ) VALUES (?, ?, ?, ?, 'in_progress', 'reading_language', ?, '{}', '[]', '{}', '[]', '', '', '{}', ?, ?)
-  `).run(id, userId, examId, mode, JSON.stringify(timers), now, now);
+    ) VALUES (?, ?, ?, ?, 'in_progress', ?, ?, '{}', '[]', '{}', '[]', '', '', '{}', ?, ?)
+  `).run(id, userId, examId, mode, spec.initialModule, JSON.stringify(timers), now, now);
 
   return getAttemptById(id)!;
 }
@@ -367,7 +388,7 @@ export function getAttemptById(attemptId: string): AttemptRecord | null {
   const db = getDb();
   const row = db
     .prepare(
-      `SELECT a.*, e.title as exam_title
+      `SELECT a.*, e.title as exam_title, e.category as exam_category
        FROM attempts a
        LEFT JOIN exams e ON e.id = a.exam_id
        WHERE a.id = ? LIMIT 1`
@@ -381,7 +402,7 @@ export function listUserAttempts(userId: string): AttemptRecord[] {
   const db = getDb();
   const rows = db
     .prepare(
-      `SELECT a.*, e.title as exam_title
+      `SELECT a.*, e.title as exam_title, e.category as exam_category
        FROM attempts a
        LEFT JOIN exams e ON e.id = a.exam_id
        WHERE a.user_id = ?
@@ -451,7 +472,8 @@ export function submitAttempt(attemptId: string): AttemptRecord | null {
     existing.answers,
     existing.writingText,
     existing.writingRubric,
-    existing.oralScore
+    existing.oralScore,
+    exam.category
   );
 
   const db = getDb();
@@ -493,7 +515,8 @@ export function updateAttemptEvaluation(
     existing.answers,
     existing.writingText,
     nextRubric,
-    nextOral
+    nextOral,
+    exam.category
   );
 
   const db = getDb();

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Flag, Lock, Pause, Play, Save, Volume2 } from 'lucide-react';
-import type { ExamMode, ExamModuleId, ExamPartId } from '@/types/exam';
+import type { ExamCategory, ExamMode, ExamModuleId, ExamPartId } from '@/types/exam';
+import { getModuleDurationMinutes } from '@/lib/exam-categories';
 
 interface HeaderAudioProps {
   audioUrl: string;
@@ -15,6 +16,8 @@ interface HeaderAudioProps {
 
 interface ExamHeaderBarProps {
   examLevel?: string;
+  examCategory?: ExamCategory;
+  allowedParts?: ExamPartId[];
   currentModule: ExamModuleId;
   activePart: ExamPartId;
   remainingSeconds: number;
@@ -137,6 +140,7 @@ function HeaderPillAudioPlayer({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.95);
   const [counted, setCounted] = useState(false);
+  const [audioError, setAudioError] = useState(false);
 
   const strictLockedOut =
     mode === 'strict' && playsUsed >= maxPlaysStrict && !isPlaying;
@@ -160,16 +164,21 @@ function HeaderPillAudioPlayer({
 
     if (mode === 'strict' && playsUsed >= maxPlaysStrict) return;
 
-    if (!counted) {
-      onIncrementPlayCount(partKey);
-      setCounted(true);
+    if (audioError) {
+      setAudioError(false);
+      audio.load();
     }
 
     try {
       await audio.play();
+      if (!counted) {
+        onIncrementPlayCount(partKey);
+        setCounted(true);
+      }
       setIsPlaying(true);
     } catch {
       setIsPlaying(false);
+      setAudioError(true);
     }
   };
 
@@ -185,8 +194,15 @@ function HeaderPillAudioPlayer({
         ref={audioRef}
         src={audioUrl}
         preload="metadata"
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onLoadedMetadata={(e) => {
+          setAudioError(false);
+          setDuration(e.currentTarget.duration || 0);
+        }}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
+        onError={() => {
+          setIsPlaying(false);
+          setAudioError(true);
+        }}
         onEnded={() => {
           setIsPlaying(false);
           setCounted(false);
@@ -198,16 +214,20 @@ function HeaderPillAudioPlayer({
         onClick={handleToggle}
         disabled={strictLockedOut || (mode === 'strict' && isPlaying)}
         title={
-          strictLockedOut
-            ? `Wiedergabe abgeschlossen (${playsUsed}/${maxPlaysStrict})`
-            : isPlaying
-              ? 'Wiedergabe läuft'
-              : 'Audio abspielen'
+          audioError
+            ? 'Audio konnte nicht geladen werden – erneut versuchen'
+            : strictLockedOut
+              ? `Wiedergabe abgeschlossen (${playsUsed}/${maxPlaysStrict})`
+              : isPlaying
+                ? 'Wiedergabe läuft'
+                : 'Audio abspielen'
         }
         className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
           strictLockedOut
             ? 'cursor-not-allowed text-slate-400'
-            : 'text-slate-900 hover:bg-slate-200'
+            : audioError
+              ? 'text-[#CE1329] hover:bg-red-50'
+              : 'text-slate-900 hover:bg-slate-200'
         }`}
       >
         {isPlaying ? (
@@ -267,6 +287,8 @@ function HeaderPillAudioPlayer({
 
 export function ExamHeaderBar({
   examLevel = 'B1',
+  examCategory = 'mock',
+  allowedParts,
   currentModule,
   activePart,
   remainingSeconds,
@@ -277,9 +299,15 @@ export function ExamHeaderBar({
   onManualSave,
   onRequestSubmit,
 }: ExamHeaderBarProps) {
-  const tiles = MODULE_TILES[currentModule];
+  const rawTiles = MODULE_TILES[currentModule];
+  const tiles = allowedParts
+    ? rawTiles.filter((t) => allowedParts.includes(t.id))
+    : rawTiles;
   const activeTile = tiles.find((t) => t.id === activePart) ?? tiles[0];
   const isCritical = remainingSeconds <= 180;
+  const displayMinutes =
+    getModuleDurationMinutes(examCategory, currentModule) ||
+    MODULE_TOTAL_MINUTES[currentModule];
 
   return (
     <header className="shrink-0 select-none border-b border-[#0B1D3E] bg-[#0D2754]">
@@ -371,7 +399,7 @@ export function ExamHeaderBar({
             <div className="space-y-0.5 text-left text-xs leading-snug">
               <div className="font-bold text-white">Deutsch - {examLevel}</div>
               <div className="text-[11px] font-semibold text-slate-200">
-                Verbleibende Zeit: {MODULE_TOTAL_MINUTES[currentModule]} Min
+                Verbleibende Zeit: {displayMinutes} Min
               </div>
               <div
                 className={`font-mono text-xs font-bold tabular-nums ${

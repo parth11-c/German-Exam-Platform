@@ -11,7 +11,7 @@ async function LandingLoader() {
     <LandingHomeClient
       key={user?.id ?? 'anon'}
       initialUser={user}
-      telcExamCount={exams.length}
+      telcExamCount={exams.filter((e) => e.category === 'mock').length}
     />
   );
 }

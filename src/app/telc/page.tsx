@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { listExams, listUserAttempts } from '@/lib/db';
 import { PortalDashboardClient } from '@/components/PortalDashboardClient';
@@ -6,12 +7,25 @@ import { PortalDashboardClient } from '@/components/PortalDashboardClient';
 async function TelcLoader({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ auth?: string }>;
+  searchParamsPromise: Promise<{ auth?: string; track?: string }>;
 }) {
   const [user, searchParams] = await Promise.all([
     getCurrentUser(),
     searchParamsPromise,
   ]);
+  if (searchParams.auth === 'required' && !user) {
+    redirect('/login?auth=required&next=/telc');
+  }
+  const rawTrack = searchParams.track;
+  if (
+    rawTrack === 'lesen' ||
+    rawTrack === 'grammar' ||
+    rawTrack === 'listening' ||
+    rawTrack === 'mock'
+  ) {
+    redirect(`/telc/${rawTrack}`);
+  }
+
   const exams = listExams(false);
   const attempts = user ? listUserAttempts(user.id) : [];
 
@@ -21,13 +35,13 @@ async function TelcLoader({
       initialUser={user}
       exams={exams}
       initialAttempts={attempts}
-      authRequiredNotice={searchParams.auth === 'required'}
+      view="hub"
     />
   );
 }
 
 export default function TelcPage(props: {
-  searchParams: Promise<{ auth?: string }>;
+  searchParams: Promise<{ auth?: string; track?: string }>;
 }) {
   return (
     <Suspense

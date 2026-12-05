@@ -1,4 +1,4 @@
-import type { TelcB1ExamContent } from '@/types/exam';
+import type { ExamCategory, TelcB1ExamContent } from '@/types/exam';
 import { LV1_BANK } from './pdf-bank/lv1';
 import { LV2_BANK } from './pdf-bank/lv2';
 import { LV3_BANK, type Lv3BankKey } from './pdf-bank/lv3';
@@ -17,6 +17,7 @@ export interface SeedExamDefinition {
   id: string;
   slug: string;
   title: string;
+  category: ExamCategory;
   subtitle: string;
   description: string;
   isPublished: boolean;
@@ -583,14 +584,8 @@ const BLUEPRINTS: PdfBlueprint[] = [
   },
 ];
 
-export const SEED_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => ({
-  id: `exam-pdf-${String(bp.num).padStart(2, '0')}`,
-  slug: `telc-deutsch-b1-modelltest-${bp.num}`,
-  title: bp.title,
-  subtitle: bp.subtitle,
-  description: bp.description,
-  isPublished: true,
-  content: {
+function buildBlueprintContent(bp: PdfBlueprint): TelcB1ExamContent {
+  return {
     lv1: LV1_BANK[bp.lv1],
     lv2: LV2_BANK[bp.lv2],
     lv3: LV3_BANK[bp.lv3],
@@ -601,5 +596,76 @@ export const SEED_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => ({
     hv3: HV3_BANK[bp.hv3],
     sa: SA_BANK[bp.sa],
     oral: bp.oral,
-  },
+  };
+}
+
+function extractPersonaLabel(fullTitle: string): string {
+  const match = fullTitle.match(/\(([^)]+)\)/);
+  return match ? `(${match[1]})` : '';
+}
+
+const FULL_MOCK_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => ({
+  id: `exam-pdf-${String(bp.num).padStart(2, '0')}`,
+  slug: `telc-deutsch-b1-modelltest-${bp.num}`,
+  title: bp.title,
+  category: 'mock',
+  subtitle: bp.subtitle,
+  description: bp.description,
+  isPublished: true,
+  content: buildBlueprintContent(bp),
 }));
+
+const LESEN_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => {
+  const content = buildBlueprintContent(bp);
+  const persona = extractPersonaLabel(bp.title);
+  const lv2Title = content.lv2.articleTitle;
+  return {
+    id: `exam-lesen-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-deutsch-b1-lesen-${bp.num}`,
+    title: `telc Deutsch B1 · Lesen ${bp.num} ${persona}`.trim(),
+    category: 'lesen',
+    subtitle: `Leseverstehen Teil 1–3 · ${lv2Title}`,
+    description: `Eigenständiger Lesetest aus Modelltest ${bp.num} mit denselben Originalaufgaben: Teil 1 (Globalverstehen, 1–5), Teil 2 (Detailverstehen „${lv2Title}“, 6–10) und Teil 3 (Anzeigen, 11–20). 65 Min · 75 Punkte.`,
+    isPublished: true,
+    content,
+  };
+});
+
+const GRAMMAR_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => {
+  const content = buildBlueprintContent(bp);
+  const persona = extractPersonaLabel(bp.title);
+  const topic1 = content.sb1.textTitle ?? 'Teil 1';
+  const topic2 = content.sb2.textTitle ?? 'Teil 2';
+  return {
+    id: `exam-grammar-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-deutsch-b1-grammatik-${bp.num}`,
+    title: `telc Deutsch B1 · Grammatik ${bp.num} ${persona}`.trim(),
+    category: 'grammar',
+    subtitle: `Sprachbausteine Teil 1 & Teil 2 · 20 Lücken · 30 Punkte`,
+    description: `Eigenständiger Grammatik- und Wortschatztest aus Modelltest ${bp.num}: Teil 1 (${topic1}, Lücken 21–30) und Teil 2 (${topic2}, Lücken 31–40). 25 Min · 30 Punkte.`,
+    isPublished: true,
+    content,
+  };
+});
+
+const LISTENING_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => {
+  const content = buildBlueprintContent(bp);
+  const persona = extractPersonaLabel(bp.title);
+  return {
+    id: `exam-listening-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-deutsch-b1-listening-${bp.num}`,
+    title: `telc Deutsch B1 · Hörverstehen ${bp.num} ${persona}`.trim(),
+    category: 'listening',
+    subtitle: 'Hörverstehen Teil 1–3 · 20 Aussagen · 75 Punkte',
+    description: `Eigenständiger Hörverstehenstest mit deutschen Audioaufnahmen aus Modelltest ${bp.num}: Teil 1 (Global, 41–45), Teil 2 (Gespräch, 46–55) und Teil 3 (Durchsagen, 56–60). 30 Min · 75 Punkte.`,
+    isPublished: true,
+    content,
+  };
+});
+
+export const SEED_EXAMS: SeedExamDefinition[] = [
+  ...FULL_MOCK_EXAMS,
+  ...LESEN_EXAMS,
+  ...GRAMMAR_EXAMS,
+  ...LISTENING_EXAMS,
+];

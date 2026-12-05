@@ -12,6 +12,8 @@ import type {
   SafeUser,
 } from '@/types/exam';
 import { countWords } from '@/lib/scoring';
+import { getCategorySpec } from '@/lib/exam-categories';
+import { safeFetchJson } from '@/lib/safe-fetch';
 import { ExamHeaderBar } from './ExamHeaderBar';
 import { type HighlighterTool } from './HighlightableText';
 import { ReadingLanguageWorkspace } from './ReadingLanguageWorkspace';
@@ -61,19 +63,30 @@ export function TelcExamShell({
 }: TelcExamShellProps) {
   const router = useRouter();
   const { content } = exam;
+  const categorySpec = useMemo(
+    () => getCategorySpec(exam.category),
+    [exam.category]
+  );
+
+  const initialModuleResolved: ExamModuleId = categorySpec.modules.includes(
+    initialAttempt.currentModule
+  )
+    ? initialAttempt.currentModule
+    : categorySpec.initialModule;
+
+  const initialPartResolved: ExamPartId =
+    initialModuleResolved === 'listening'
+      ? 'hv1'
+      : initialModuleResolved === 'writing'
+        ? 'sa'
+        : categorySpec.initialPart;
 
   const [currentModule, setCurrentModule] = useState<ExamModuleId>(
-    initialAttempt.currentModule
+    initialModuleResolved
   );
-  const [activePart, setActivePart] = useState<ExamPartId>(
-    initialAttempt.currentModule === 'listening'
-      ? 'hv1'
-      : initialAttempt.currentModule === 'writing'
-        ? 'sa'
-        : 'lv1'
-  );
+  const [activePart, setActivePart] = useState<ExamPartId>(initialPartResolved);
   const [activeItem, setActiveItem] = useState<number>(
-    initialAttempt.currentModule === 'listening' ? 41 : 1
+    PART_FIRST_ITEM[initialPartResolved]
   );
 
   const [moduleTimers, setModuleTimers] = useState<ModuleTimers>(
@@ -98,8 +111,11 @@ export function TelcExamShell({
 
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [statusMessage, setStatusMessage] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [overlayMode, setOverlayMode] = useState<OverlayMode>('none');
+  const didMountRef = useRef(false);
+  const draftStorageKey = `telc_attempt_draft_${initialAttempt.id}`;
 
   const activeHighlighter: HighlighterTool = 'off';
 
@@ -139,31 +155,147 @@ export function TelcExamShell({
     audioPlayCounts,
   ]);
 
+  const saveLocalDraft = useCallback(() => {
+    try {
+      window.localStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({
+          ...latestStateRef.current,
+          savedAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage quota / privacy restrictions
+    }
+  }, [draftStorageKey]);
+
+  // Restore unsaved offline draft after hydration if newer than server record
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(draftStorageKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as {
+          savedAt?: number;
+          currentModule?: ExamModuleId;
+          moduleTimers?: ModuleTimers;
+          answers?: Record<string, string>;
+          flagged?: number[];
+          strikethroughs?: Record<string, string[]>;
+          highlights?: HighlightSpan[];
+          writingText?: string;
+          audioPlayCounts?: Record<string, number>;
+        };
+        const serverTs = new Date(initialAttempt.updatedAt).getTime();
+        if (!parsed.savedAt || parsed.savedAt <= serverTs) return;
+        if (parsed.answers) setAnswers(parsed.answers);
+        if (parsed.flagged) setFlagged(parsed.flagged);
+        if (parsed.strikethroughs) setStrikethroughs(parsed.strikethroughs);
+        if (parsed.highlights) setHighlights(parsed.highlights);
+        if (typeof parsed.writingText === 'string') {
+          setWritingText(parsed.writingText);
+        }
+        if (parsed.audioPlayCounts) setAudioPlayCounts(parsed.audioPlayCounts);
+        if (parsed.moduleTimers) setModuleTimers(parsed.moduleTimers);
+        if (
+          parsed.currentModule &&
+          categorySpec.modules.includes(parsed.currentModule)
+        ) {
+          setCurrentModule(parsed.currentModule);
+        }
+        setStatusMessage('Lokale Sicherung wiederhergestellt');
+      } catch {
+        // Ignore malformed draft
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [categorySpec.modules, draftStorageKey, initialAttempt.updatedAt]);
+
   const persistProgress = useCallback(
     async (action: 'save' | 'submit' = 'save') => {
-      setSaveStatus('saving');
-      try {
-        const res = await fetch(`/api/attempts/${initialAttempt.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action,
-            ...latestStateRef.current,
-          }),
-        });
-        if (!res.ok) throw new Error('Save failed');
+      saveLocalDraft();
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         setSaveStatus('saved');
-        return true;
-      } catch {
-        setSaveStatus('error');
+        setStatusMessage('Offline · lokal gespeichert');
+        if (action === 'submit') {
+          setSubmitError(
+            'Sie sind momentan offline. Ihre Antworten sind lokal gesichert — bitte Verbindung wiederherstellen und erneut versenden.'
+          );
+        }
         return false;
       }
+
+      setSaveStatus('saving');
+      if (action === 'submit') setSubmitError('');
+      const res = await safeFetchJson(`/api/attempts/${initialAttempt.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          ...latestStateRef.current,
+        }),
+      });
+      if (!res.ok) {
+        if (res.offline) {
+          setSaveStatus('saved');
+          setStatusMessage('Offline · lokal gespeichert');
+          if (action === 'submit') {
+            setSubmitError(
+              'Verbindung unterbrochen. Ihre Antworten sind lokal gesichert — bitte erneut versenden.'
+            );
+          }
+        } else {
+          setSaveStatus('error');
+          if (action === 'submit') {
+            setSubmitError(
+              res.error ??
+                'Übermittlung fehlgeschlagen. Bitte erneut versuchen.'
+            );
+          }
+        }
+        return false;
+      }
+
+      setSaveStatus('saved');
+      if (action === 'submit') {
+        try {
+          window.localStorage.removeItem(draftStorageKey);
+        } catch {
+          // Ignore
+        }
+      }
+      return true;
     },
-    [initialAttempt.id]
+    [draftStorageKey, initialAttempt.id, saveLocalDraft]
   );
 
-  // Debounced auto-save
+  // Sync automatically when coming back online
   useEffect(() => {
+    const handleOnline = () => {
+      setStatusMessage('Verbindung wiederhergestellt · speichere…');
+      void persistProgress('save').then((ok) => {
+        if (ok) setStatusMessage('Zwischenstand synchronisiert');
+      });
+    };
+    const handleOffline = () => {
+      saveLocalDraft();
+      setStatusMessage('Offline · lokal gespeichert');
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [persistProgress, saveLocalDraft]);
+
+  // Debounced auto-save (skip redundant initial mount call)
+  useEffect(() => {
+    saveLocalDraft();
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     const timer = setTimeout(() => {
       void persistProgress('save');
     }, 1200);
@@ -177,6 +309,7 @@ export function TelcExamShell({
     audioPlayCounts,
     currentModule,
     persistProgress,
+    saveLocalDraft,
   ]);
 
   // Periodic checkpoint every 15s
@@ -190,13 +323,48 @@ export function TelcExamShell({
   const handleFinalizeSubmit = useCallback(async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
+    setSubmitError('');
     const ok = await persistProgress('submit');
     if (ok) {
       setOverlayMode('post_submit');
     } else {
+      setOverlayMode('confirm_submit');
       setIsSubmitting(false);
     }
   }, [isSubmitting, persistProgress]);
+
+  const handleSelectPart = (part: ExamPartId) => {
+    if (!categorySpec.parts.includes(part)) return;
+    setActivePart(part);
+    if (part !== 'sa') {
+      setActiveItem(PART_FIRST_ITEM[part]);
+    }
+  };
+
+  const handleSelectItem = (itemNum: number) => {
+    setActiveItem(itemNum);
+    setActivePart(partForItem(itemNum));
+  };
+
+  const switchToModule = useCallback(
+    (target: ExamModuleId) => {
+      setCurrentModule(target);
+      if (target === 'reading_language') {
+        const firstReadingPart = categorySpec.parts.includes('lv1')
+          ? 'lv1'
+          : 'sb1';
+        setActivePart(firstReadingPart);
+        setActiveItem(PART_FIRST_ITEM[firstReadingPart]);
+      } else if (target === 'listening') {
+        setActivePart('hv1');
+        setActiveItem(41);
+      } else {
+        setActivePart('sa');
+        setActiveItem(0);
+      }
+    },
+    [categorySpec.parts]
+  );
 
   // 1-second module countdown
   useEffect(() => {
@@ -205,27 +373,21 @@ export function TelcExamShell({
       setModuleTimers((prev) => {
         const currentVal = prev[currentModule];
         if (currentVal <= 1) {
-          if (currentModule === 'reading_language') {
-            setCurrentModule('listening');
-            setActivePart('hv1');
-            setActiveItem(41);
-            return { ...prev, reading_language: 0 };
-          }
-          if (currentModule === 'listening') {
-            setCurrentModule('writing');
-            setActivePart('sa');
-            setActiveItem(0);
-            return { ...prev, listening: 0 };
+          const modIdx = categorySpec.modules.indexOf(currentModule);
+          if (modIdx >= 0 && modIdx < categorySpec.modules.length - 1) {
+            const nextMod = categorySpec.modules[modIdx + 1];
+            switchToModule(nextMod);
+            return { ...prev, [currentModule]: 0 };
           }
           void handleFinalizeSubmit();
-          return { ...prev, writing: 0 };
+          return { ...prev, [currentModule]: 0 };
         }
         return { ...prev, [currentModule]: currentVal - 1 };
       });
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [currentModule, handleFinalizeSubmit, overlayMode]);
+  }, [categorySpec.modules, currentModule, handleFinalizeSubmit, overlayMode, switchToModule]);
 
   const partCompletion = useMemo(() => {
     const countRange = (nums: number[]) => ({
@@ -248,45 +410,18 @@ export function TelcExamShell({
     };
   }, [answers, content, writingText]);
 
-  const handleSelectPart = (part: ExamPartId) => {
-    setActivePart(part);
-    if (part !== 'sa') {
-      setActiveItem(PART_FIRST_ITEM[part]);
-    }
-  };
-
-  const handleSelectItem = (itemNum: number) => {
-    setActiveItem(itemNum);
-    setActivePart(partForItem(itemNum));
-  };
-
-  const switchToModule = (target: ExamModuleId) => {
-    setCurrentModule(target);
-    if (target === 'reading_language') {
-      setActivePart('lv1');
-      setActiveItem(1);
-    } else if (target === 'listening') {
-      setActivePart('hv1');
-      setActiveItem(41);
-    } else {
-      setActivePart('sa');
-      setActiveItem(0);
-    }
-  };
-
   const handleConfirmAbgabe = async () => {
-    if (currentModule === 'reading_language') {
-      switchToModule('listening');
-      setOverlayMode('post_module');
-      return;
-    }
-    if (currentModule === 'listening') {
-      switchToModule('writing');
+    const modIdx = categorySpec.modules.indexOf(currentModule);
+    if (modIdx >= 0 && modIdx < categorySpec.modules.length - 1) {
+      switchToModule(categorySpec.modules[modIdx + 1]);
       setOverlayMode('post_module');
       return;
     }
     await handleFinalizeSubmit();
   };
+
+  const isLastModule =
+    categorySpec.modules[categorySpec.modules.length - 1] === currentModule;
 
   const headerAudioProps =
     currentModule === 'listening' &&
@@ -318,6 +453,8 @@ export function TelcExamShell({
       {overlayMode === 'none' && (
         <ExamHeaderBar
           examLevel={exam.level}
+          examCategory={exam.category}
+          allowedParts={categorySpec.parts}
           currentModule={currentModule}
           activePart={activePart}
           remainingSeconds={moduleTimers[currentModule]}
@@ -338,7 +475,7 @@ export function TelcExamShell({
           <div className="flex flex-1 items-center justify-center bg-[#E3E5E9]">
             <div className="w-full border-y border-[#233A58] bg-[#325076] px-6 py-14 text-center shadow-sm">
               <h1 className="text-lg font-medium tracking-wide text-white uppercase sm:text-xl">
-                {currentModule === 'writing'
+                {isLastModule
                   ? 'SIND SIE SICHER, DASS SIE DIE PRÜFUNG VERSENDEN WOLLEN?'
                   : 'SIND SIE SICHER, DASS SIE DIESEN UNTERTEST VERSENDEN WOLLEN?'}
               </h1>
@@ -351,20 +488,30 @@ export function TelcExamShell({
                 >
                   {isSubmitting
                     ? 'WIRD VERSENDET…'
-                    : currentModule === 'writing'
+                    : isLastModule
                       ? 'PRÜFUNG VERSENDEN'
                       : 'UNTERTEST VERSENDEN'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setOverlayMode('none')}
+                  onClick={() => {
+                    setSubmitError('');
+                    setOverlayMode('none');
+                  }}
                   className="min-w-[170px] rounded border border-[#A6D9B2] bg-[#DCFCE7] px-7 py-4 text-base font-medium tracking-wide text-slate-950 shadow-[0_1px_3px_rgba(0,0,0,0.2)] hover:bg-[#C6F6D5]"
                 >
                   ABBRECHEN
                 </button>
               </div>
-              {initialAttempt.mode === 'practice' &&
-                currentModule !== 'writing' && (
+              {submitError && (
+                <p
+                  role="alert"
+                  className="mx-auto mt-6 max-w-xl rounded border border-red-300 bg-red-950/70 px-4 py-2.5 text-xs font-semibold text-red-100"
+                >
+                  {submitError}
+                </p>
+              )}
+              {initialAttempt.mode === 'practice' && !isLastModule && (
                   <div className="mt-6">
                     <button
                       type="button"
@@ -441,7 +588,7 @@ export function TelcExamShell({
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push('/telc')}
+                  onClick={() => router.push(`/telc/${exam.category}`)}
                   className="rounded border border-white/30 bg-[#142D57] px-6 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#1B3B71]"
                 >
                   Zurück zu den telc Tests

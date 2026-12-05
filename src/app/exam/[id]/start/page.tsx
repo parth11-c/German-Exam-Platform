@@ -12,7 +12,7 @@ async function PreflightLoader({
   const { id } = await paramsPromise;
   const user = await getCurrentUser();
   if (!user) {
-    redirect('/telc?auth=required');
+    redirect(`/login?auth=required&next=${encodeURIComponent(`/exam/${id}/start`)}`);
   }
   const exam = getExamById(id);
   if (!exam) {
@@ -25,6 +25,7 @@ async function PreflightLoader({
         slug: exam.slug,
         title: exam.title,
         level: exam.level,
+        category: exam.category,
         subtitle: exam.subtitle,
         description: exam.description,
         isPublished: exam.isPublished,

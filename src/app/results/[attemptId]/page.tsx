@@ -12,7 +12,7 @@ async function ResultsLoader({
   const { attemptId } = await paramsPromise;
   const user = await getCurrentUser();
   if (!user) {
-    redirect('/telc?auth=required');
+    redirect(`/login?auth=required&next=${encodeURIComponent(`/results/${attemptId}`)}`);
   }
 
   const attempt = getAttemptById(attemptId);
