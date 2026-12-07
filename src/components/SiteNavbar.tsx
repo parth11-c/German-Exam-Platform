@@ -2,22 +2,27 @@
 
 import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import {
+  Show,
+  SignInButton,
+  SignUpButton,
+  UserButton,
+} from '@clerk/nextjs';
 import {
   Globe,
   GraduationCap,
   LogIn,
-  LogOut,
   Settings,
+  UserPlus,
   WifiOff,
 } from 'lucide-react';
 import type { SafeUser } from '@/types/exam';
+import { useClerkAppUser } from '@/lib/clerk-user';
 import { useSiteLocale } from './SiteLanguageContext';
-import { safeFetchJson } from '@/lib/safe-fetch';
 
 interface SiteNavbarProps {
-  user: SafeUser | null;
-  onUserChange?: (user: SafeUser | null) => void;
+  user?: SafeUser | null;
 }
 
 function subscribeOnline(callback: () => void) {
@@ -37,28 +42,23 @@ function getServerOnlineSnapshot() {
   return true;
 }
 
-export function SiteNavbar({ user, onUserChange }: SiteNavbarProps) {
+export function SiteNavbar({ user }: SiteNavbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { locale, toggleLocale } = useSiteLocale();
   const isEn = locale === 'en';
+  const { isSignedIn, user: clerkAppUser } = useClerkAppUser();
+  const activeUser = user !== undefined ? user : clerkAppUser;
   const isOnline = useSyncExternalStore(
     subscribeOnline,
     getOnlineSnapshot,
     getServerOnlineSnapshot
   );
 
-  const handleLogout = async () => {
-    await safeFetchJson('/api/auth/logout', { method: 'POST' });
-    onUserChange?.(null);
-    router.refresh();
-  };
-
   const navLinks = [
     { href: '/', label: isEn ? 'Home' : 'Start' },
     { href: '/telc', label: 'telc' },
     { href: '/goethe', label: 'Goethe' },
-    ...(user
+    ...(isSignedIn
       ? [{ href: '/history', label: isEn ? 'Results' : 'Ergebnisse' }]
       : []),
   ];
@@ -135,43 +135,49 @@ export function SiteNavbar({ user, onUserChange }: SiteNavbarProps) {
             <span>{isEn ? 'Deutsch' : 'English'}</span>
           </button>
 
-          {user ? (
-            <>
-              <span className="hidden text-xs font-medium text-slate-500 sm:inline">
-                {user.name}
-              </span>
-              {user.role === 'admin' && (
-                <Link
-                  href="/admin"
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                >
-                  <Settings
-                    className="h-3.5 w-3.5 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <span>Studio</span>
-                </Link>
-              )}
+          <Show when="signed-out">
+            <SignInButton fallbackRedirectUrl="/telc">
               <button
                 type="button"
-                onClick={handleLogout}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-slate-300 hover:text-slate-950"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isEn ? 'Sign in' : 'Anmelden'}</span>
+              </button>
+            </SignInButton>
+            <SignUpButton fallbackRedirectUrl="/telc">
+              <button
+                type="button"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 py-1 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#CE1329]"
+              >
+                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">
-                  {isEn ? 'Sign out' : 'Abmelden'}
+                  {isEn ? 'Sign up' : 'Registrieren'}
                 </span>
               </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 py-1 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800"
-            >
-              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isEn ? 'Sign in' : 'Anmelden'}</span>
-            </Link>
-          )}
+            </SignUpButton>
+          </Show>
+
+          <Show when="signed-in">
+            {activeUser && (
+              <span className="hidden text-xs font-medium text-slate-500 sm:inline">
+                {activeUser.name}
+              </span>
+            )}
+            {activeUser?.role === 'admin' && (
+              <Link
+                href="/admin"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                <Settings
+                  className="h-3.5 w-3.5 text-slate-400"
+                  aria-hidden="true"
+                />
+                <span>Studio</span>
+              </Link>
+            )}
+            <UserButton />
+          </Show>
         </div>
       </div>
     </header>

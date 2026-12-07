@@ -1,30 +1,102 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
-import type { AttemptRecord, ExamCategory, SafeUser } from '@/types/exam';
-import { getCategorySpec } from '@/lib/exam-categories';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, CheckCircle2, Cloud } from 'lucide-react';
+import type { ExamCategory } from '@/types/exam';
+import { useClerkAppUser } from '@/lib/clerk-user';
+import {
+  getDisplayScoreFromSyncedMark,
+  readSyncedMarksFromClerk,
+} from '@/lib/clerk-marks-sync';
+import { getLocalExamById } from '@/lib/local-exams';
+import { useLocalUserAttempts } from '@/lib/local-attempts';
+import { useIsHydrated } from '@/lib/local-store-utils';
+import { getAttemptDisplayScore, type AttemptScoreDisplay } from '@/lib/scoring';
+import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 
-interface HistoryClientProps {
-  initialUser: SafeUser;
-  attempts: AttemptRecord[];
+interface HistoryRowItem {
+  id: string;
+  examTitle: string;
+  category: ExamCategory;
+  dateIso: string;
+  status: 'in_progress' | 'submitted';
+  scoreDisplay: AttemptScoreDisplay | null;
+  passed: boolean;
+  isLocalFullAttempt: boolean;
 }
 
-export function HistoryClient({ initialUser, attempts }: HistoryClientProps) {
-  const [user, setUser] = useState<SafeUser | null>(initialUser);
+export function HistoryClient() {
+  const router = useRouter();
+  const hydrated = useIsHydrated();
+  const { isLoaded, user, clerkUser } = useClerkAppUser();
+  const attempts = useLocalUserAttempts(user?.id);
   const [filter, setFilter] = useState<'all' | ExamCategory>('all');
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
-  const filteredAttempts = attempts.filter((att) => {
-    if (filter === 'all') return true;
-    const cat = att.examCategory ?? att.scoreSummary?.category ?? 'mock';
-    return cat === filter;
-  });
+  useEffect(() => {
+    if (hydrated && isLoaded && !user) {
+      router.replace('/sign-in?redirect_url=/history');
+    }
+  }, [hydrated, isLoaded, router, user]);
+
+  const rows: HistoryRowItem[] = useMemo(() => {
+    if (!user) return [];
+    const localAttemptIds = new Set(attempts.map((a) => a.id));
+    const list: HistoryRowItem[] = attempts.map((att) => {
+      const cat = att.examCategory ?? att.scoreSummary?.category ?? 'mock';
+      const scoreDisplay =
+        att.status === 'submitted' ? getAttemptDisplayScore(att, cat) : null;
+      return {
+        id: att.id,
+        examTitle: att.examTitle ?? att.examId,
+        category: cat,
+        dateIso: att.startedAt,
+        status: att.status,
+        scoreDisplay,
+        passed: Boolean(att.scoreSummary?.writtenPassed),
+        isLocalFullAttempt: true,
+      };
+    });
+
+    const synced = readSyncedMarksFromClerk(clerkUser);
+    for (const [examId, mark] of Object.entries(synced)) {
+      if (localAttemptIds.has(mark.a)) continue;
+      const exam = getLocalExamById(examId);
+      const scoreDisplay = getDisplayScoreFromSyncedMark(mark);
+      list.push({
+        id: mark.a,
+        examTitle: exam?.title ?? examId,
+        category: mark.c,
+        dateIso: mark.s,
+        status: 'submitted',
+        scoreDisplay,
+        passed: mark.p >= mark.t,
+        isLocalFullAttempt: false,
+      });
+    }
+
+    return list.sort(
+      (a, b) => (Date.parse(b.dateIso) || 0) - (Date.parse(a.dateIso) || 0)
+    );
+  }, [attempts, clerkUser, user]);
+
+  if (!hydrated || !isLoaded || !user) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAFB] text-sm text-slate-500">
+        {isEn ? 'Loading…' : 'Wird geladen…'}
+      </div>
+    );
+  }
+
+  const filteredRows = rows.filter((row) =>
+    filter === 'all' ? true : row.category === filter
+  );
 
   const trackLabel: Record<ExamCategory, string> = {
     mock: 'Mock',
@@ -38,7 +110,7 @@ export function HistoryClient({ initialUser, attempts }: HistoryClientProps) {
       lang={locale}
       className="studio-backdrop flex min-h-dvh flex-col text-slate-900"
     >
-      <SiteNavbar user={user} onUserChange={setUser} />
+      <SiteNavbar user={user} />
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-7 px-4 py-12 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -55,8 +127,8 @@ export function HistoryClient({ initialUser, attempts }: HistoryClientProps) {
             </h1>
             <p className="studio-prose mt-1 text-sm text-slate-500">
               {isEn
-                ? 'All completed and in-progress attempts.'
-                : 'Alle abgeschlossenen und laufenden Prüfungen.'}
+                ? 'Local device attempts and Clerk-synced marks.'
+                : 'Lokale Prüfungsversuche und über Clerk synchronisierte Punkte.'}
             </p>
           </div>
 
@@ -80,7 +152,7 @@ export function HistoryClient({ initialUser, attempts }: HistoryClientProps) {
           </div>
         </div>
 
-        {filteredAttempts.length === 0 ? (
+        {filteredRows.length === 0 ? (
           <div className="studio-card rounded-3xl p-12 text-center">
             <p className="text-sm text-slate-500">
               {isEn
@@ -129,83 +201,97 @@ export function HistoryClient({ initialUser, attempts }: HistoryClientProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredAttempts.map((att) => {
-                  const score = att.scoreSummary;
-                  const cat = att.examCategory ?? score?.category ?? 'mock';
-                  const spec = getCategorySpec(cat);
-                  const maxPts = score?.focusMaxPoints ?? spec.maxPoints;
-                  const pts = score
-                    ? score.focusTotalPoints ?? score.writtenTotalPoints
-                    : null;
-
-                  return (
-                    <tr
-                      key={att.id}
-                      className="transition-colors hover:bg-slate-50/70"
+                {filteredRows.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="transition-colors hover:bg-slate-50/70"
+                  >
+                    <td className="px-6 py-4 font-semibold text-slate-950">
+                      {row.examTitle}
+                    </td>
+                    <td className="px-5 py-4 text-slate-500">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                        {trackLabel[row.category]}
+                      </span>
+                    </td>
+                    <td
+                      className="px-5 py-4 text-slate-500 tabular-nums"
+                      suppressHydrationWarning
                     >
-                      <td className="px-6 py-4 font-semibold text-slate-950">
-                        {att.examTitle ?? att.examId}
-                      </td>
-                      <td className="px-5 py-4 text-slate-500">
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                          {trackLabel[cat]}
+                      {new Date(row.dateIso).toLocaleDateString(
+                        isEn ? 'en-GB' : 'de-DE',
+                        {
+                          dateStyle: 'medium',
+                          timeZone: 'Europe/Berlin',
+                        }
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      {row.scoreDisplay ? (
+                        <ScoreMarksBadge
+                          points={row.scoreDisplay.points}
+                          maxPoints={row.scoreDisplay.maxPoints}
+                          tierInfo={row.scoreDisplay.tierInfo}
+                          locale={locale}
+                          showTierLabel={false}
+                        />
+                      ) : (
+                        <span className="font-mono font-semibold text-slate-400 tabular-nums">
+                          —
                         </span>
-                      </td>
-                      <td
-                        className="px-5 py-4 text-slate-500 tabular-nums"
-                        suppressHydrationWarning
-                      >
-                        {new Date(att.startedAt).toLocaleDateString(
-                          isEn ? 'en-GB' : 'de-DE',
-                          {
-                            dateStyle: 'medium',
-                            timeZone: 'Europe/Berlin',
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      {row.status === 'in_progress' ? (
+                        <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                          {isEn ? 'In progress' : 'Laufend'}
+                        </span>
+                      ) : row.passed ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                          <CheckCircle2
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          {isEn ? 'Passed' : 'Bestanden'}
+                        </span>
+                      ) : (
+                        <span className="font-medium text-red-700">
+                          {isEn ? 'Not passed' : 'Nicht bestanden'}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      {row.status === 'in_progress' ? (
+                        <Link
+                          href={`/attempt/${row.id}`}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-full bg-slate-950 px-3.5 py-1 font-semibold text-white transition-colors hover:bg-[#CE1329]"
+                        >
+                          {isEn ? 'Resume' : 'Fortsetzen'}
+                        </Link>
+                      ) : row.isLocalFullAttempt ? (
+                        <Link
+                          href={`/results/${row.id}`}
+                          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                        >
+                          {isEn ? 'Results' : 'Details'}
+                        </Link>
+                      ) : (
+                        <span
+                          title={
+                            isEn
+                              ? 'Summary synced via Clerk (detailed answers live on the device where the test was taken)'
+                              : 'Ergebnis über Clerk synchronisiert (Detailantworten auf dem Prüfungsgerät)'
                           }
-                        )}
-                      </td>
-                      <td className="px-5 py-4 font-mono font-semibold text-slate-950 tabular-nums">
-                        {pts !== null ? `${pts} / ${maxPts}` : '—'}
-                      </td>
-                      <td className="px-5 py-4">
-                        {att.status === 'in_progress' ? (
-                          <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                            {isEn ? 'In progress' : 'Laufend'}
-                          </span>
-                        ) : score?.writtenPassed ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                            <CheckCircle2
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                            {isEn ? 'Passed' : 'Bestanden'}
-                          </span>
-                        ) : (
-                          <span className="font-medium text-red-700">
-                            {isEn ? 'Not passed' : 'Nicht bestanden'}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        {att.status === 'in_progress' ? (
-                          <Link
-                            href={`/attempt/${att.id}`}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-slate-950 px-3.5 py-1 font-semibold text-white transition-colors hover:bg-[#CE1329]"
-                          >
-                            {isEn ? 'Resume' : 'Fortsetzen'}
-                          </Link>
-                        ) : (
-                          <Link
-                            href={`/results/${att.id}`}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                          >
-                            {isEn ? 'Results' : 'Details'}
-                          </Link>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500"
+                        >
+                          <Cloud className="h-3 w-3" aria-hidden="true" />
+                          {isEn ? 'Synced' : 'Synchronisiert'}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

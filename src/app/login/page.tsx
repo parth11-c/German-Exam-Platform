@@ -1,17 +1,12 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
-import { LoginClient } from '@/components/LoginClient';
 
-async function LoginLoader({
+async function LoginRedirectLoader({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ next?: string; auth?: string }>;
-}) {
-  const [user, searchParams] = await Promise.all([
-    getCurrentUser(),
-    searchParamsPromise,
-  ]);
+  searchParamsPromise: Promise<{ next?: string }>;
+}): Promise<React.ReactNode> {
+  const searchParams = await searchParamsPromise;
   const nextUrl =
     searchParams.next &&
     searchParams.next.startsWith('/') &&
@@ -19,20 +14,11 @@ async function LoginLoader({
       ? searchParams.next
       : '/telc';
 
-  if (user) {
-    redirect(nextUrl);
-  }
-
-  return (
-    <LoginClient
-      nextUrl={nextUrl}
-      authRequired={searchParams.auth === 'required'}
-    />
-  );
+  redirect(`/sign-in?redirect_url=${encodeURIComponent(nextUrl)}`);
 }
 
 export default function LoginPage(props: {
-  searchParams: Promise<{ next?: string; auth?: string }>;
+  searchParams: Promise<{ next?: string }>;
 }) {
   return (
     <Suspense
@@ -42,7 +28,7 @@ export default function LoginPage(props: {
         </div>
       }
     >
-      <LoginLoader searchParamsPromise={props.searchParams} />
+      <LoginRedirectLoader searchParamsPromise={props.searchParams} />
     </Suspense>
   );
 }

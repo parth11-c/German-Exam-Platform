@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -10,19 +10,13 @@ import {
   MessageSquare,
   PenLine,
 } from 'lucide-react';
-import type { SafeUser } from '@/types/exam';
+import { useClerkAppUser } from '@/lib/clerk-user';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 
-interface GoetheOverviewClientProps {
-  initialUser: SafeUser | null;
-}
-
-export function GoetheOverviewClient({
-  initialUser,
-}: GoetheOverviewClientProps) {
-  const [user, setUser] = useState<SafeUser | null>(initialUser);
+export function GoetheOverviewClient() {
+  const { user } = useClerkAppUser();
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
@@ -77,7 +71,7 @@ export function GoetheOverviewClient({
       lang={locale}
       className="studio-backdrop flex min-h-dvh flex-col text-slate-900"
     >
-      <SiteNavbar user={user} onUserChange={setUser} />
+      <SiteNavbar user={user} />
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 px-4 py-12 sm:px-6">
         <div>

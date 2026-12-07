@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { SignInButton } from '@clerk/nextjs';
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,19 +15,23 @@ import {
 import type {
   AttemptRecord,
   ExamCategory,
-  ExamSummary,
-  SafeUser,
 } from '@/types/exam';
 import { getCategorySpec } from '@/lib/exam-categories';
-import { safeFetchJson } from '@/lib/safe-fetch';
+import { enterFullscreenSafe, exitFullscreenSafe } from '@/lib/fullscreen';
+import { useClerkAppUser } from '@/lib/clerk-user';
+import {
+  getDisplayScoreFromSyncedMark,
+  readSyncedMarksFromClerk,
+} from '@/lib/clerk-marks-sync';
+import { useLocalExams } from '@/lib/local-exams';
+import { useLocalUserAttempts } from '@/lib/local-attempts';
+import { getAttemptDisplayScore } from '@/lib/scoring';
+import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 
 interface PortalDashboardClientProps {
-  initialUser: SafeUser | null;
-  exams: ExamSummary[];
-  initialAttempts: AttemptRecord[];
   view?: 'hub' | 'track';
   initialTrack?: ExamCategory;
 }
@@ -100,6 +104,25 @@ function formatCleanExamTitle(title: string): string {
   return title.replace(/^telc Deutsch B1\s*·\s*/i, '').trim();
 }
 
+function getLatestSubmittedAttempt(
+  attempts: AttemptRecord[],
+  examId: string
+): AttemptRecord | undefined {
+  let latest: AttemptRecord | undefined;
+  let latestTs = -1;
+  for (const att of attempts) {
+    if (att.examId !== examId || att.status !== 'submitted' || !att.scoreSummary) {
+      continue;
+    }
+    const ts = Date.parse(att.submittedAt ?? att.updatedAt ?? att.startedAt) || 0;
+    if (ts > latestTs) {
+      latestTs = ts;
+      latest = att;
+    }
+  }
+  return latest;
+}
+
 function formatCleanExamSubtitle(
   subtitle: string,
   category: ExamCategory,
@@ -120,22 +143,26 @@ function formatCleanExamSubtitle(
 }
 
 export function PortalDashboardClient({
-  initialUser,
-  exams,
-  initialAttempts,
   view = 'hub',
   initialTrack = 'mock',
 }: PortalDashboardClientProps) {
-  const router = useRouter();
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
   const isTrackView = view === 'track';
   const activeTrack = initialTrack;
-  const [user, setUser] = useState<SafeUser | null>(initialUser);
+  const { user, clerkUser } = useClerkAppUser();
+  const exams = useLocalExams(false);
+  const attempts = useLocalUserAttempts(user?.id);
+  const syncedMarks = useMemo(
+    () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
+    [clerkUser, user]
+  );
   const [query, setQuery] = useState('');
-  const [startingExamId, setStartingExamId] = useState<string | null>(null);
-  const [launchError, setLaunchError] = useState('');
+
+  useEffect(() => {
+    void exitFullscreenSafe();
+  }, []);
 
   const activeTrackMeta =
     TRACK_OPTIONS.find((opt) => opt.id === activeTrack) ?? TRACK_OPTIONS[0];
@@ -151,47 +178,12 @@ export function PortalDashboardClient({
     );
   });
 
-  const handleOpenExam = async (examId: string) => {
-    setLaunchError('');
-    if (user) {
-      router.push(`/exam/${examId}/start`);
-      return;
-    }
-    setStartingExamId(examId);
-    const res = await safeFetchJson<{ user?: SafeUser }>('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: 'demo@telc-mock.de',
-        password: 'TelcB1Demo!',
-      }),
-    });
-    setStartingExamId(null);
-
-    if (res.ok && res.data?.user) {
-      setUser(res.data.user);
-      router.push(`/exam/${examId}/start`);
-      return;
-    }
-
-    if (res.offline) {
-      setLaunchError(
-        isEn
-          ? 'You appear to be offline. Reconnect to start a test.'
-          : 'Sie sind momentan offline. Bitte Verbindung prüfen und erneut versuchen.'
-      );
-      return;
-    }
-
-    router.push(`/login?next=${encodeURIComponent(`/exam/${examId}/start`)}`);
-  };
-
   return (
     <div
       lang={locale}
       className="studio-backdrop flex min-h-dvh flex-col text-slate-900"
     >
-      <SiteNavbar user={user} onUserChange={setUser} />
+      <SiteNavbar user={user} />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
         {!isTrackView ? (
@@ -358,15 +350,6 @@ export function PortalDashboardClient({
               </div>
             </div>
 
-            {launchError && (
-              <div
-                role="alert"
-                className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700"
-              >
-                {launchError}
-              </div>
-            )}
-
             <section
               aria-labelledby="available-exams-heading"
               className="studio-card overflow-hidden rounded-3xl"
@@ -385,13 +368,35 @@ export function PortalDashboardClient({
                 <ul className="divide-y divide-slate-100">
                   {filteredExams.map((exam, idx) => {
                     const inProgress = user
-                      ? initialAttempts.find(
+                      ? attempts.find(
                           (a) =>
                             a.examId === exam.id && a.status === 'in_progress'
                         )
                       : undefined;
+                    const latestLocalSubmitted = user
+                      ? getLatestSubmittedAttempt(attempts, exam.id)
+                      : undefined;
+                    const syncedMark = user ? syncedMarks[exam.id] : undefined;
+                    const localTs = latestLocalSubmitted
+                      ? Date.parse(
+                          latestLocalSubmitted.submittedAt ??
+                            latestLocalSubmitted.updatedAt ??
+                            latestLocalSubmitted.startedAt
+                        ) || 0
+                      : -1;
+                    const syncedTs = syncedMark
+                      ? Date.parse(syncedMark.s) || 0
+                      : -1;
+                    const preferLocal =
+                      Boolean(latestLocalSubmitted) &&
+                      (localTs >= syncedTs ||
+                        latestLocalSubmitted?.id === syncedMark?.a);
+                    const scoreDisplay = preferLocal && latestLocalSubmitted
+                      ? getAttemptDisplayScore(latestLocalSubmitted, activeTrack)
+                      : syncedMark
+                        ? getDisplayScoreFromSyncedMark(syncedMark)
+                        : null;
                     const rowNumber = String(idx + 1).padStart(2, '0');
-                    const isLoading = startingExamId === exam.id;
 
                     return (
                       <li
@@ -416,10 +421,52 @@ export function PortalDashboardClient({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {scoreDisplay &&
+                            (preferLocal && latestLocalSubmitted ? (
+                              <Link
+                                href={`/results/${latestLocalSubmitted.id}`}
+                                aria-label={
+                                  isEn
+                                    ? `${scoreDisplay.points} / ${scoreDisplay.maxPoints} pts · ${scoreDisplay.tierInfo.labelEn} — View results`
+                                    : `${scoreDisplay.points} / ${scoreDisplay.maxPoints} Pkt. · ${scoreDisplay.tierInfo.labelDe} — Ergebnis ansehen`
+                                }
+                                className="inline-flex rounded-full"
+                              >
+                                <ScoreMarksBadge
+                                  points={scoreDisplay.points}
+                                  maxPoints={scoreDisplay.maxPoints}
+                                  tierInfo={scoreDisplay.tierInfo}
+                                  locale={locale}
+                                  showTierLabel
+                                  interactive
+                                />
+                              </Link>
+                            ) : (
+                              <span
+                                title={
+                                  isEn
+                                    ? 'Synced across your devices via Clerk'
+                                    : 'Geräteübergreifend über Clerk synchronisiert'
+                                }
+                                className="inline-flex rounded-full"
+                              >
+                                <ScoreMarksBadge
+                                  points={scoreDisplay.points}
+                                  maxPoints={scoreDisplay.maxPoints}
+                                  tierInfo={scoreDisplay.tierInfo}
+                                  locale={locale}
+                                  showTierLabel
+                                />
+                              </span>
+                            ))}
+
                           {inProgress && (
                             <Link
                               href={`/attempt/${inProgress.id}`}
+                              onClick={() => {
+                                void enterFullscreenSafe();
+                              }}
                               className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
                             >
                               <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
@@ -439,24 +486,22 @@ export function PortalDashboardClient({
                               />
                             </Link>
                           ) : (
-                            <button
-                              type="button"
-                              disabled={isLoading}
-                              onClick={() => handleOpenExam(exam.id)}
-                              className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329] disabled:opacity-60"
+                            <SignInButton
+                              mode="modal"
+                              forceRedirectUrl={`/exam/${exam.id}/start`}
+                              signUpForceRedirectUrl={`/exam/${exam.id}/start`}
                             >
-                              <span>
-                                {isLoading
-                                  ? '…'
-                                  : isEn
-                                    ? 'Start'
-                                    : 'Starten'}
-                              </span>
-                              <ArrowRight
-                                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                                aria-hidden="true"
-                              />
-                            </button>
+                              <button
+                                type="button"
+                                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329]"
+                              >
+                                <span>{isEn ? 'Start' : 'Starten'}</span>
+                                <ArrowRight
+                                  className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </SignInButton>
                           )}
                         </div>
                       </li>
@@ -470,25 +515,23 @@ export function PortalDashboardClient({
               <p className="text-center text-xs text-slate-400">
                 {isEn ? (
                   <>
-                    Tests start immediately in demo mode.{' '}
                     <Link
-                      href={`/login?next=${encodeURIComponent(`/telc/${activeTrack}`)}`}
+                      href={`/sign-in?redirect_url=${encodeURIComponent(`/telc/${activeTrack}`)}`}
                       className="font-medium text-slate-600 underline hover:text-slate-950"
                     >
                       Sign in
                     </Link>{' '}
-                    to save personal history.
+                    to start tests and sync your marks across devices.
                   </>
                 ) : (
                   <>
-                    Tests starten direkt im Demo-Zugang.{' '}
                     <Link
-                      href={`/login?next=${encodeURIComponent(`/telc/${activeTrack}`)}`}
+                      href={`/sign-in?redirect_url=${encodeURIComponent(`/telc/${activeTrack}`)}`}
                       className="font-medium text-slate-600 underline hover:text-slate-950"
                     >
                       Anmelden
                     </Link>
-                    , um eigene Ergebnisse dauerhaft zu sichern.
+                    , um Tests zu starten und Ergebnisse geräteübergreifend zu synchronisieren.
                   </>
                 )}
               </p>

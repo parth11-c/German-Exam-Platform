@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -21,7 +21,10 @@ import type {
   WritingRubric,
 } from '@/types/exam';
 import { getCategorySpec, normalizeExamCategory } from '@/lib/exam-categories';
-import { safeFetchJson } from '@/lib/safe-fetch';
+import { exitFullscreenSafe } from '@/lib/fullscreen';
+import { useClerkAppUser } from '@/lib/clerk-user';
+import { syncAttemptMarkToClerk } from '@/lib/clerk-marks-sync';
+import { updateLocalAttemptEvaluation } from '@/lib/local-attempts';
 
 interface ResultsReviewClientProps {
   exam: ExamRecord;
@@ -41,6 +44,7 @@ export function ResultsReviewClient({
   initialAttempt,
   user,
 }: ResultsReviewClientProps) {
+  const { clerkUser } = useClerkAppUser();
   const [attempt, setAttempt] = useState<AttemptRecord>(initialAttempt);
   const score = attempt.scoreSummary!;
   const category: ExamCategory = normalizeExamCategory(
@@ -79,29 +83,26 @@ export function ResultsReviewClient({
   const [savingEval, setSavingEval] = useState(false);
   const [evalSavedMsg, setEvalSavedMsg] = useState('');
 
-  const saveEvaluation = async () => {
+  useEffect(() => {
+    void exitFullscreenSafe();
+  }, []);
+
+  const saveEvaluation = () => {
     setSavingEval(true);
     setEvalSavedMsg('');
-    const res = await safeFetchJson<{ attempt?: AttemptRecord }>(
-      `/api/attempts/${attempt.id}`,
-      {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'evaluate',
-          writingRubric: rubric,
-          oralScore: includeOral ? oral : null,
-        }),
-      }
+    const res = updateLocalAttemptEvaluation(
+      attempt.id,
+      exam,
+      rubric,
+      includeOral ? oral : null
     );
-    if (res.ok && res.data?.attempt) {
-      setAttempt(res.data.attempt);
-      setEvalSavedMsg('Bewertung aktualisiert.');
+    if (res.attempt) {
+      setAttempt(res.attempt);
+      void syncAttemptMarkToClerk(clerkUser, res.attempt);
+      setEvalSavedMsg('Bewertung lokal & in Clerk gespeichert.');
     } else {
       setEvalSavedMsg(
-        res.offline
-          ? 'Offline – Bewertung konnte nicht gespeichert werden.'
-          : res.error ?? 'Bewertung konnte nicht gespeichert werden.'
+        res.error ?? 'Bewertung konnte nicht gespeichert werden.'
       );
     }
     setSavingEval(false);

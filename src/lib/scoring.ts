@@ -1,4 +1,5 @@
 import type {
+  AttemptRecord,
   ExamCategory,
   OralScoreInput,
   ScoreSummary,
@@ -9,6 +10,85 @@ import type {
   WritingRubric,
 } from '@/types/exam';
 import { getCategorySpec } from './exam-categories';
+
+export type ScoreTier = 'low' | 'enough' | 'good';
+
+export interface ScoreTierResult {
+  tier: ScoreTier;
+  percentage: number;
+  labelDe: string;
+  labelEn: string;
+}
+
+export interface AttemptScoreDisplay {
+  points: number;
+  maxPoints: number;
+  passThreshold: number;
+  tierInfo: ScoreTierResult;
+}
+
+/**
+ * Classify marks into three performance tiers:
+ * - 'low' (red): below official 60% pass threshold
+ * - 'enough' (yellowish orange): passing score (>= passThreshold and < 80%)
+ * - 'good' (green): strong score (>= 80%, matching telc "gut" / "sehr gut")
+ */
+export function getScoreTier(
+  points: number,
+  maxPoints: number,
+  passThreshold: number
+): ScoreTierResult {
+  const safeMax = maxPoints > 0 ? maxPoints : 1;
+  const ratio = points / safeMax;
+  const percentage = Math.round(ratio * 100);
+
+  if (points < passThreshold) {
+    return {
+      tier: 'low',
+      percentage,
+      labelDe: 'Zu wenig',
+      labelEn: 'Low',
+    };
+  }
+
+  if (ratio < 0.8) {
+    return {
+      tier: 'enough',
+      percentage,
+      labelDe: 'Ausreichend',
+      labelEn: 'Enough',
+    };
+  }
+
+  return {
+    tier: 'good',
+    percentage,
+    labelDe: 'Gut',
+    labelEn: 'Good',
+  };
+}
+
+/** Extract display marks and tier info for a submitted attempt. */
+export function getAttemptDisplayScore(
+  attempt: AttemptRecord,
+  fallbackCategory: ExamCategory = 'mock'
+): AttemptScoreDisplay | null {
+  const score = attempt.scoreSummary;
+  if (!score) return null;
+
+  const cat = attempt.examCategory ?? score.category ?? fallbackCategory;
+  const spec = getCategorySpec(cat);
+  const maxPoints = score.focusMaxPoints ?? spec.maxPoints;
+  const passThreshold = score.focusPassThreshold ?? spec.passThreshold;
+  const points = score.focusTotalPoints ?? score.writtenTotalPoints;
+
+  return {
+    points,
+    maxPoints,
+    passThreshold,
+    tierInfo: getScoreTier(points, maxPoints, passThreshold),
+  };
+}
 
 export const DEFAULT_TIMERS = {
   reading_language: 90 * 60, // 5400s

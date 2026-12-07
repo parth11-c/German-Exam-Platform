@@ -18,7 +18,12 @@ import type {
   ExamSummary,
   TelcB1ExamContent,
 } from '@/types/exam';
-import { safeFetchJson } from '@/lib/safe-fetch';
+import {
+  createLocalExam,
+  deleteLocalExam,
+  getLocalExamById,
+  updateLocalExam,
+} from '@/lib/local-exams';
 
 const CATEGORY_LABELS: Record<ExamCategory, string> = {
   mock: 'Mock Test (Komplett)',
@@ -49,43 +54,39 @@ export function AdminStudioClient({
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const loadExam = async (id: string) => {
+  const loadExam = (id: string) => {
     setErrorMsg('');
     setStatusMsg('');
-    const res = await safeFetchJson<{ exam?: ExamRecord }>(`/api/exams/${id}`);
-    if (res.ok && res.data?.exam) {
-      setSelectedExam(res.data.exam);
-      setJsonDraft(JSON.stringify(res.data.exam.content, null, 2));
+    const found = getLocalExamById(id);
+    if (found) {
+      setSelectedExam(found);
+      setJsonDraft(JSON.stringify(found.content, null, 2));
     } else {
-      setErrorMsg(res.error ?? 'Prüfung konnte nicht geladen werden.');
+      setErrorMsg('Prüfung konnte nicht geladen werden.');
     }
   };
 
-  const handleCreateFromTemplate = async () => {
+  const handleCreateFromTemplate = () => {
     setBusy(true);
     setErrorMsg('');
     setStatusMsg('');
     const targetCategory: ExamCategory =
       categoryFilter === 'all' ? 'mock' : categoryFilter;
-    const res = await safeFetchJson<{ exam?: ExamRecord }>('/api/exams', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: `telc Deutsch B1 · Neuer Test ${exams.length + 1}`,
-        category: targetCategory,
-        subtitle: 'Zertifikat Deutsch · Eigener Prüfungssatz',
-        description:
-          'Neu angelegter B1-Prüfungssatz auf Basis der offiziellen Struktur.',
-        isPublished: false,
-        content: templateContent,
-      }),
+    const res = createLocalExam({
+      title: `telc Deutsch B1 · Neuer Test ${exams.length + 1}`,
+      category: targetCategory,
+      subtitle: 'Zertifikat Deutsch · Eigener Prüfungssatz',
+      description:
+        'Neu angelegter B1-Prüfungssatz auf Basis der offiziellen Struktur.',
+      isPublished: false,
+      content: templateContent,
     });
-    if (!res.ok || !res.data?.exam) {
+    if (!res.exam) {
       setErrorMsg(res.error ?? 'Erstellen fehlgeschlagen.');
       setBusy(false);
       return;
     }
-    const createdExam = res.data.exam;
+    const createdExam = res.exam;
     setExams((prev) => [
       ...prev,
       {
@@ -103,37 +104,30 @@ export function AdminStudioClient({
     ]);
     setSelectedExam(createdExam);
     setJsonDraft(JSON.stringify(createdExam.content, null, 2));
-    setStatusMsg('Neuer Modelltest aus Vorlage angelegt.');
+    setStatusMsg('Neuer Modelltest lokal auf diesem Gerät angelegt.');
     setBusy(false);
   };
 
-  const handleClone = async (id: string) => {
+  const handleClone = (id: string) => {
     setBusy(true);
     setErrorMsg('');
     setStatusMsg('');
-    const srcRes = await safeFetchJson<{ exam?: ExamRecord }>(
-      `/api/exams/${id}`
-    );
-    if (!srcRes.ok || !srcRes.data?.exam) {
-      setErrorMsg(srcRes.error ?? 'Prüfung konnte nicht dupliziert werden.');
+    const srcExam = getLocalExamById(id);
+    if (!srcExam) {
+      setErrorMsg('Prüfung konnte nicht dupliziert werden.');
       setBusy(false);
       return;
     }
-    const srcExam = srcRes.data.exam;
-    const createRes = await safeFetchJson<{ exam?: ExamRecord }>('/api/exams', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: `${srcExam.title} (Kopie)`,
-        category: srcExam.category,
-        subtitle: srcExam.subtitle,
-        description: srcExam.description,
-        isPublished: false,
-        content: srcExam.content,
-      }),
+    const createRes = createLocalExam({
+      title: `${srcExam.title} (Kopie)`,
+      category: srcExam.category,
+      subtitle: srcExam.subtitle,
+      description: srcExam.description,
+      isPublished: false,
+      content: srcExam.content,
     });
-    if (createRes.ok && createRes.data?.exam) {
-      const createdExam = createRes.data.exam;
+    if (createRes.exam) {
+      const createdExam = createRes.exam;
       setExams((prev) => [
         ...prev,
         {
@@ -151,25 +145,25 @@ export function AdminStudioClient({
       ]);
       setSelectedExam(createdExam);
       setJsonDraft(JSON.stringify(createdExam.content, null, 2));
-      setStatusMsg('Prüfung erfolgreich dupliziert.');
+      setStatusMsg('Prüfung erfolgreich lokal dupliziert.');
     } else {
       setErrorMsg(createRes.error ?? 'Duplizieren fehlgeschlagen.');
     }
     setBusy(false);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Diesen Modelltest wirklich dauerhaft löschen?')) return;
-    const res = await safeFetchJson(`/api/exams/${id}`, { method: 'DELETE' });
-    if (res.ok) {
+  const handleDelete = (id: string) => {
+    if (!window.confirm('Diesen Modelltest wirklich lokal löschen?')) return;
+    const ok = deleteLocalExam(id);
+    if (ok) {
       setExams((prev) => prev.filter((e) => e.id !== id));
       if (selectedExam?.id === id) setSelectedExam(null);
     } else {
-      setErrorMsg(res.error ?? 'Löschen fehlgeschlagen.');
+      setErrorMsg('Löschen fehlgeschlagen.');
     }
   };
 
-  const handleSaveSelected = async () => {
+  const handleSaveSelected = () => {
     if (!selectedExam) return;
     setBusy(true);
     setErrorMsg('');
@@ -186,27 +180,20 @@ export function AdminStudioClient({
       }
     }
 
-    const res = await safeFetchJson<{ exam?: ExamRecord }>(
-      `/api/exams/${selectedExam.id}`,
-      {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: selectedExam.title,
-          category: selectedExam.category,
-          subtitle: selectedExam.subtitle,
-          description: selectedExam.description,
-          isPublished: selectedExam.isPublished,
-          content: contentToSave,
-        }),
-      }
-    );
-    if (!res.ok || !res.data?.exam) {
+    const res = updateLocalExam(selectedExam.id, {
+      title: selectedExam.title,
+      category: selectedExam.category,
+      subtitle: selectedExam.subtitle,
+      description: selectedExam.description,
+      isPublished: selectedExam.isPublished,
+      content: contentToSave,
+    });
+    if (!res.exam) {
       setErrorMsg(res.error ?? 'Speichern fehlgeschlagen.');
       setBusy(false);
       return;
     }
-    const savedExam = res.data.exam;
+    const savedExam = res.exam;
     setSelectedExam(savedExam);
     setJsonDraft(JSON.stringify(savedExam.content, null, 2));
     setExams((prev) =>
@@ -223,41 +210,45 @@ export function AdminStudioClient({
           : e
       )
     );
-    setStatusMsg('Änderungen gespeichert.');
+    setStatusMsg('Änderungen lokal gespeichert.');
     setBusy(false);
   };
 
-  const handleAudioUpload = async (
+  const handleAudioUpload = (
     partKey: 'hv1' | 'hv2' | 'hv3',
     file: File | undefined
   ) => {
     if (!file || !selectedExam) return;
     setErrorMsg('');
-    const form = new FormData();
-    form.append('file', file);
-    const res = await safeFetchJson<{ audioUrl?: string }>(
-      '/api/admin/upload-audio',
-      {
-        method: 'POST',
-        body: form,
+    if (file.size > 2_500_000) {
+      setErrorMsg(
+        'Audiodatei ist größer als 2,5 MB für lokale Speicherung. Bitte komprimierte Datei wählen.'
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        setErrorMsg('Audiodatei konnte nicht gelesen werden.');
+        return;
       }
-    );
-    if (res.ok && res.data?.audioUrl) {
       const nextContent: TelcB1ExamContent = {
         ...selectedExam.content,
         [partKey]: {
           ...selectedExam.content[partKey],
-          audioUrl: res.data.audioUrl,
+          audioUrl: reader.result,
         },
       };
       setSelectedExam({ ...selectedExam, content: nextContent });
       setJsonDraft(JSON.stringify(nextContent, null, 2));
       setStatusMsg(
-        `Neue Audiodatei für ${partKey.toUpperCase()} hochgeladen (bitte noch speichern).`
+        `Neue Audiodatei für ${partKey.toUpperCase()} lokal geladen (bitte noch speichern).`
       );
-    } else {
-      setErrorMsg(res.error ?? 'Upload fehlgeschlagen.');
-    }
+    };
+    reader.onerror = () => {
+      setErrorMsg('Audiodatei konnte nicht gelesen werden.');
+    };
+    reader.readAsDataURL(file);
   };
 
   return (

@@ -1,34 +1,14 @@
-import { Suspense } from 'react';
+import { auth, currentUser } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
-import { listExams } from '@/lib/db';
 import { SEED_EXAMS } from '@/lib/seed-data';
-import { AdminStudioClient } from '@/components/admin/AdminStudioClient';
+import { AdminPageClient } from '@/components/admin/AdminPageClient';
 
-async function AdminLoader() {
-  const user = await getCurrentUser();
-  if (!user || user.role !== 'admin') {
+export default async function AdminPage() {
+  await auth.protect();
+  const user = await currentUser();
+  const role = (user?.publicMetadata as { role?: string } | undefined)?.role;
+  if (role !== 'admin') {
     redirect('/');
   }
-  const exams = listExams(true);
-  return (
-    <AdminStudioClient
-      initialExams={exams}
-      templateContent={SEED_EXAMS[0].content}
-    />
-  );
-}
-
-export default function AdminPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-[#EEF1F5] text-sm font-semibold text-slate-600">
-          Prüfungsstudio wird geladen…
-        </div>
-      }
-    >
-      <AdminLoader />
-    </Suspense>
-  );
+  return <AdminPageClient templateContent={SEED_EXAMS[0].content} />;
 }

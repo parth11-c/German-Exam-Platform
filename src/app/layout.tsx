@@ -1,13 +1,15 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import { SiteLanguageProvider } from "@/components/SiteLanguageContext";
+import { ClerkProvider } from '@clerk/nextjs';
+import type { Metadata } from 'next';
+import './globals.css';
+import { ClerkMarksBootSync } from '@/components/ClerkMarksBootSync';
+import { SiteLanguageProvider } from '@/components/SiteLanguageContext';
 
 export const metadata: Metadata = {
-  title: "DeutschPrüfung · Digitale Simulation für telc & Goethe",
+  title: 'DeutschPrüfung · Digitale Simulation für telc & Goethe',
   description:
-    "Trainingsplattform für offizielle Deutschprüfungen (telc & Goethe) mit realistischer digitaler Prüfungsoberfläche.",
+    'Trainingsplattform für offizielle Deutschprüfungen (telc & Goethe) mit realistischer digitaler Prüfungsoberfläche.',
   other: {
-    google: "notranslate",
+    google: 'notranslate',
   },
 };
 
@@ -27,7 +29,13 @@ export default function RootLayout({
         suppressHydrationWarning
         className="notranslate min-h-full flex flex-col font-normal"
       >
-        <SiteLanguageProvider>{children}</SiteLanguageProvider>
+        <ClerkProvider
+          signInFallbackRedirectUrl="/telc"
+          signUpFallbackRedirectUrl="/telc"
+        >
+          <ClerkMarksBootSync />
+          <SiteLanguageProvider>{children}</SiteLanguageProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

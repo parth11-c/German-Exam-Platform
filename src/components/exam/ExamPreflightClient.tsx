@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -13,32 +13,66 @@ import {
   ShieldCheck,
   Volume2,
 } from 'lucide-react';
-import type { ExamMode, ExamSummary, SafeUser } from '@/types/exam';
+import type { ExamMode } from '@/types/exam';
 import { getCategorySpec } from '@/lib/exam-categories';
-import { safeFetchJson } from '@/lib/safe-fetch';
+import { enterFullscreenSafe, exitFullscreenSafe } from '@/lib/fullscreen';
+import { useClerkAppUser } from '@/lib/clerk-user';
+import { getLocalExamById } from '@/lib/local-exams';
+import { createLocalAttempt } from '@/lib/local-attempts';
+import { useIsHydrated } from '@/lib/local-store-utils';
 import { SiteNavbar } from '@/components/SiteNavbar';
 import { SiteFooter } from '@/components/SiteFooter';
 import { useSiteLocale } from '@/components/SiteLanguageContext';
 
 interface ExamPreflightClientProps {
-  exam: ExamSummary;
-  user: SafeUser;
+  examId: string;
 }
 
-export function ExamPreflightClient({ exam, user }: ExamPreflightClientProps) {
+export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
   const router = useRouter();
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
+  const hydrated = useIsHydrated();
+  const { isLoaded, user } = useClerkAppUser();
+  const exam = useMemo(
+    () => (hydrated ? getLocalExamById(examId) : null),
+    [examId, hydrated]
+  );
   const audioRef = useRef<HTMLAudioElement>(null);
-  const spec = getCategorySpec(exam.category);
-  const category = spec.id;
 
   const [audioTested, setAudioTested] = useState(false);
   const [rulesConfirmed, setRulesConfirmed] = useState(false);
   const [mode, setMode] = useState<ExamMode>('strict');
-  const [requestKioskFullscreen, setRequestKioskFullscreen] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    void exitFullscreenSafe();
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || !isLoaded) return;
+    if (!user) {
+      router.replace(
+        `/sign-in?redirect_url=${encodeURIComponent(`/exam/${examId}/start`)}`
+      );
+      return;
+    }
+    if (!exam) {
+      router.replace('/telc');
+    }
+  }, [exam, examId, hydrated, isLoaded, router, user]);
+
+  if (!hydrated || !isLoaded || !user || !exam) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#EEF1F5] text-sm font-semibold text-slate-600">
+        {isEn ? 'Preparing system check…' : 'DIGItelc Systemcheck wird vorbereitet…'}
+      </div>
+    );
+  }
+
+  const spec = getCategorySpec(exam.category);
+  const category = spec.id;
 
   const handlePlayAudioTest = async () => {
     if (!audioRef.current) return;
@@ -60,35 +94,19 @@ export function ExamPreflightClient({ exam, user }: ExamPreflightClientProps) {
     setIsStarting(true);
     setErrorMsg('');
 
-    if (requestKioskFullscreen && document.documentElement.requestFullscreen) {
-      try {
-        await document.documentElement.requestFullscreen();
-      } catch {
-        // Proceed even if fullscreen is blocked
-      }
-    }
+    await enterFullscreenSafe();
 
-    const res = await safeFetchJson<{ attempt?: { id: string } }>(
-      '/api/attempts',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ examId: exam.id, mode }),
-      }
-    );
-    if (!res.ok || !res.data?.attempt) {
+    const res = createLocalAttempt(user.id, exam, mode);
+    if (!res.attempt) {
+      await exitFullscreenSafe();
       setErrorMsg(
-        res.offline
-          ? isEn
-            ? 'You are currently offline. Please check your connection and try again.'
-            : 'Keine Internetverbindung. Bitte Verbindung prüfen und erneut starten.'
-          : res.error ??
-            (isEn ? 'Failed to start exam.' : 'Start fehlgeschlagen.')
+        res.error ??
+          (isEn ? 'Failed to start exam.' : 'Start fehlgeschlagen.')
       );
       setIsStarting(false);
       return;
     }
-    router.push(`/attempt/${res.data.attempt.id}`);
+    router.push(`/attempt/${res.attempt.id}`);
   };
 
   return (
@@ -307,18 +325,14 @@ export function ExamPreflightClient({ exam, user }: ExamPreflightClientProps) {
                   : `Ich bestätige die Testbedingungen (${spec.totalMinutes} Min. · Bestehen ab ${spec.passThreshold}/${spec.maxPoints} Pkt.).`}
               </span>
             </label>
-            <label className="flex cursor-pointer items-center gap-2.5 text-slate-500">
-              <input
-                type="checkbox"
-                checked={requestKioskFullscreen}
-                onChange={(e) => setRequestKioskFullscreen(e.target.checked)}
-                className="h-4 w-4 accent-slate-900"
-              />
-              <span className="inline-flex items-center gap-1">
-                <Maximize2 className="h-3 w-3" aria-hidden="true" />
-                {isEn ? 'Open in fullscreen' : 'Im Vollbild starten'}
+            <p className="flex items-center gap-2 text-slate-500">
+              <Maximize2 className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <span>
+                {isEn
+                  ? 'Starts automatically in fullscreen and exits fullscreen when finished.'
+                  : 'Startet automatisch im Vollbildmodus und beendet ihn nach der Abgabe.'}
               </span>
-            </label>
+            </p>
           </div>
 
           {errorMsg && (
@@ -333,7 +347,7 @@ export function ExamPreflightClient({ exam, user }: ExamPreflightClientProps) {
                 className="h-3.5 w-3.5 text-emerald-600"
                 aria-hidden="true"
               />
-              {isEn ? 'Auto-save enabled' : 'Automatisch gespeichert'}
+              {isEn ? 'Saved locally on device' : 'Lokal auf Gerät gespeichert'}
             </span>
             <button
               type="button"

@@ -13,7 +13,13 @@ import type {
 } from '@/types/exam';
 import { countWords } from '@/lib/scoring';
 import { getCategorySpec } from '@/lib/exam-categories';
-import { safeFetchJson } from '@/lib/safe-fetch';
+import { enterFullscreenSafe, exitFullscreenSafe } from '@/lib/fullscreen';
+import { useClerkAppUser } from '@/lib/clerk-user';
+import { syncAttemptMarkToClerk } from '@/lib/clerk-marks-sync';
+import {
+  saveLocalAttemptProgress,
+  submitLocalAttempt,
+} from '@/lib/local-attempts';
 import { ExamHeaderBar } from './ExamHeaderBar';
 import { type HighlighterTool } from './HighlightableText';
 import { ReadingLanguageWorkspace } from './ReadingLanguageWorkspace';
@@ -62,6 +68,7 @@ export function TelcExamShell({
   user,
 }: TelcExamShellProps) {
   const router = useRouter();
+  const { clerkUser } = useClerkAppUser();
   const { content } = exam;
   const categorySpec = useMemo(
     () => getCategorySpec(exam.category),
@@ -214,80 +221,60 @@ export function TelcExamShell({
   const persistProgress = useCallback(
     async (action: 'save' | 'submit' = 'save') => {
       saveLocalDraft();
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setSaveStatus('saved');
-        setStatusMessage('Offline · lokal gespeichert');
-        if (action === 'submit') {
-          setSubmitError(
-            'Sie sind momentan offline. Ihre Antworten sind lokal gesichert — bitte Verbindung wiederherstellen und erneut versenden.'
-          );
-        }
-        return false;
-      }
-
       setSaveStatus('saving');
       if (action === 'submit') setSubmitError('');
-      const res = await safeFetchJson(`/api/attempts/${initialAttempt.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action,
-          ...latestStateRef.current,
-        }),
-      });
-      if (!res.ok) {
-        if (res.offline) {
-          setSaveStatus('saved');
-          setStatusMessage('Offline · lokal gespeichert');
-          if (action === 'submit') {
-            setSubmitError(
-              'Verbindung unterbrochen. Ihre Antworten sind lokal gesichert — bitte erneut versenden.'
-            );
-          }
-        } else {
-          setSaveStatus('error');
-          if (action === 'submit') {
-            setSubmitError(
-              res.error ??
-                'Übermittlung fehlgeschlagen. Bitte erneut versuchen.'
-            );
-          }
+
+      const saved = saveLocalAttemptProgress(
+        initialAttempt.id,
+        latestStateRef.current
+      );
+      if (saved.error) {
+        setSaveStatus('error');
+        if (action === 'submit') {
+          setSubmitError(saved.error);
         }
         return false;
       }
 
-      setSaveStatus('saved');
       if (action === 'submit') {
+        const submitted = submitLocalAttempt(initialAttempt.id, exam);
+        if (submitted.error || !submitted.attempt) {
+          setSaveStatus('error');
+          setSubmitError(submitted.error ?? 'Übermittlung fehlgeschlagen.');
+          return false;
+        }
+        void syncAttemptMarkToClerk(clerkUser, submitted.attempt);
         try {
           window.localStorage.removeItem(draftStorageKey);
         } catch {
           // Ignore
         }
       }
+
+      setSaveStatus('saved');
       return true;
     },
-    [draftStorageKey, initialAttempt.id, saveLocalDraft]
+    [clerkUser, draftStorageKey, exam, initialAttempt.id, saveLocalDraft]
   );
 
-  // Sync automatically when coming back online
+  // Flush local progress if the tab is hidden or closing
   useEffect(() => {
-    const handleOnline = () => {
-      setStatusMessage('Verbindung wiederhergestellt · speichere…');
-      void persistProgress('save').then((ok) => {
-        if (ok) setStatusMessage('Zwischenstand synchronisiert');
-      });
-    };
-    const handleOffline = () => {
+    const flushLocal = () => {
       saveLocalDraft();
-      setStatusMessage('Offline · lokal gespeichert');
+      saveLocalAttemptProgress(initialAttempt.id, latestStateRef.current);
     };
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushLocal();
+      }
+    };
+    window.addEventListener('pagehide', flushLocal);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('pagehide', flushLocal);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [persistProgress, saveLocalDraft]);
+  }, [initialAttempt.id, saveLocalDraft]);
 
   // Debounced auto-save (skip redundant initial mount call)
   useEffect(() => {
@@ -298,7 +285,7 @@ export function TelcExamShell({
     }
     const timer = setTimeout(() => {
       void persistProgress('save');
-    }, 1200);
+    }, 400);
     return () => clearTimeout(timer);
   }, [
     answers,
@@ -312,11 +299,11 @@ export function TelcExamShell({
     saveLocalDraft,
   ]);
 
-  // Periodic checkpoint every 15s
+  // Periodic timer & progress checkpoint every 5s
   useEffect(() => {
     const checkpoint = setInterval(() => {
       void persistProgress('save');
-    }, 15000);
+    }, 5000);
     return () => clearInterval(checkpoint);
   }, [persistProgress]);
 
@@ -327,11 +314,28 @@ export function TelcExamShell({
     const ok = await persistProgress('submit');
     if (ok) {
       setOverlayMode('post_submit');
+      await exitFullscreenSafe();
     } else {
       setOverlayMode('confirm_submit');
       setIsSubmitting(false);
     }
   }, [isSubmitting, persistProgress]);
+
+  useEffect(() => {
+    if (overlayMode === 'post_submit') {
+      void exitFullscreenSafe();
+    }
+  }, [overlayMode]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return;
+    const navWithActivation = navigator as Navigator & {
+      userActivation?: { isActive: boolean };
+    };
+    if (navWithActivation.userActivation?.isActive) {
+      void enterFullscreenSafe();
+    }
+  }, []);
 
   const handleSelectPart = (part: ExamPartId) => {
     if (!categorySpec.parts.includes(part)) return;
@@ -549,7 +553,10 @@ export function TelcExamShell({
               </p>
               <button
                 type="button"
-                onClick={() => setOverlayMode('none')}
+                onClick={() => {
+                  void enterFullscreenSafe();
+                  setOverlayMode('none');
+                }}
                 className="mt-7 rounded border border-white/30 bg-[#1B3B71] px-7 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#234886]"
               >
                 Nächsten Untertest starten
@@ -581,14 +588,20 @@ export function TelcExamShell({
               <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
                 <button
                   type="button"
-                  onClick={() => router.push(`/results/${initialAttempt.id}`)}
+                  onClick={() => {
+                    void exitFullscreenSafe();
+                    router.push(`/results/${initialAttempt.id}`);
+                  }}
                   className="rounded border border-white/30 bg-[#1B3B71] px-7 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#234886]"
                 >
                   Ergebnisblatt anzeigen
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push(`/telc/${exam.category}`)}
+                  onClick={() => {
+                    void exitFullscreenSafe();
+                    router.push(`/telc/${exam.category}`);
+                  }}
                   className="rounded border border-white/30 bg-[#142D57] px-6 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#1B3B71]"
                 >
                   Zurück zu den telc Tests

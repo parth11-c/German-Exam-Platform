@@ -1,23 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { SafeUser } from '@/types/exam';
+import { useClerkAppUser } from '@/lib/clerk-user';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 
 interface LandingHomeClientProps {
-  initialUser: SafeUser | null;
   telcExamCount: number;
 }
 
 export function LandingHomeClient({
-  initialUser,
   telcExamCount,
 }: LandingHomeClientProps) {
-  const [user, setUser] = useState<SafeUser | null>(initialUser);
+  const { user } = useClerkAppUser();
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
@@ -26,7 +24,7 @@ export function LandingHomeClient({
       lang={locale}
       className="studio-backdrop flex min-h-dvh flex-col text-slate-900"
     >
-      <SiteNavbar user={user} onUserChange={setUser} />
+      <SiteNavbar user={user} />
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-2xl text-center">

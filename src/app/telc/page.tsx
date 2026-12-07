@@ -1,7 +1,5 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
-import { listExams, listUserAttempts } from '@/lib/db';
 import { PortalDashboardClient } from '@/components/PortalDashboardClient';
 
 async function TelcLoader({
@@ -9,13 +7,7 @@ async function TelcLoader({
 }: {
   searchParamsPromise: Promise<{ auth?: string; track?: string }>;
 }) {
-  const [user, searchParams] = await Promise.all([
-    getCurrentUser(),
-    searchParamsPromise,
-  ]);
-  if (searchParams.auth === 'required' && !user) {
-    redirect('/login?auth=required&next=/telc');
-  }
+  const searchParams = await searchParamsPromise;
   const rawTrack = searchParams.track;
   if (
     rawTrack === 'lesen' ||
@@ -26,18 +18,7 @@ async function TelcLoader({
     redirect(`/telc/${rawTrack}`);
   }
 
-  const exams = listExams(false);
-  const attempts = user ? listUserAttempts(user.id) : [];
-
-  return (
-    <PortalDashboardClient
-      key={user?.id ?? 'anon'}
-      initialUser={user}
-      exams={exams}
-      initialAttempts={attempts}
-      view="hub"
-    />
-  );
+  return <PortalDashboardClient view="hub" />;
 }
 
 export default function TelcPage(props: {
