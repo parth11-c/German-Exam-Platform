@@ -2,6 +2,7 @@ import { SignIn } from '@clerk/nextjs';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Suspense } from 'react';
+import { AuthGateNotice } from '@/components/AuthGateNotice';
 
 export default function SignInPage() {
   return (
@@ -15,6 +16,9 @@ export default function SignInPage() {
           <span>Zurück zu telc / Back to telc</span>
         </Link>
       </div>
+      <Suspense fallback={null}>
+        <AuthGateNotice />
+      </Suspense>
       <Suspense
         fallback={
           <div className="flex min-h-[420px] items-center justify-center text-sm text-slate-500">

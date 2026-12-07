@@ -10,14 +10,16 @@ import {
   getDisplayScoreFromSyncedMark,
   readSyncedMarksFromClerk,
 } from '@/lib/clerk-marks-sync';
-import { getLocalExamById } from '@/lib/local-exams';
+import { getLocalExamById, useLocalExams } from '@/lib/local-exams';
 import { useLocalUserAttempts } from '@/lib/local-attempts';
 import { useIsHydrated } from '@/lib/local-store-utils';
+import { computeAllCategoryProgress } from '@/lib/test-progress';
 import { getAttemptDisplayScore, type AttemptScoreDisplay } from '@/lib/scoring';
 import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
+import { TestProgressBar } from './TestProgressBar';
 
 interface HistoryRowItem {
   id: string;
@@ -34,7 +36,21 @@ export function HistoryClient() {
   const router = useRouter();
   const hydrated = useIsHydrated();
   const { isLoaded, user, clerkUser } = useClerkAppUser();
+  const exams = useLocalExams(false);
   const attempts = useLocalUserAttempts(user?.id);
+  const syncedMarks = useMemo(
+    () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
+    [clerkUser, user]
+  );
+  const progressByCategory = useMemo(
+    () =>
+      computeAllCategoryProgress(
+        exams,
+        user ? attempts : [],
+        user ? syncedMarks : {}
+      ),
+    [attempts, exams, syncedMarks, user]
+  );
   const [filter, setFilter] = useState<'all' | ExamCategory>('all');
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
@@ -150,6 +166,41 @@ export function HistoryClient() {
               )
             )}
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(['mock', 'lesen', 'grammar', 'listening'] as const).map((cat) => {
+            const prog = progressByCategory[cat];
+            const isSelected = filter === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFilter((prev) => (prev === cat ? 'all' : cat))}
+                className={`studio-card rounded-2xl p-4 text-left transition-colors ${
+                  isSelected
+                    ? 'border-slate-900 bg-slate-50/90'
+                    : 'hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-500">
+                    {trackLabel[cat]}
+                  </span>
+                  <span className="font-mono text-sm font-semibold text-slate-950 tabular-nums">
+                    {prog.label}
+                  </span>
+                </div>
+                <TestProgressBar
+                  completed={prog.completed}
+                  total={prog.total}
+                  percentage={prog.percentage}
+                  ariaLabel={`${trackLabel[cat]}: ${prog.label}`}
+                  className="mt-2.5 h-1.5 w-full"
+                />
+              </button>
+            );
+          })}
         </div>
 
         {filteredRows.length === 0 ? (

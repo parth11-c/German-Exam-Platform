@@ -2,13 +2,15 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { SignInButton } from '@clerk/nextjs';
+import { SignInButton, SignUpButton } from '@clerk/nextjs';
 import {
   ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
+  CheckCircle2,
   Headphones,
+  Lock,
   PenLine,
   Search,
 } from 'lucide-react';
@@ -25,11 +27,14 @@ import {
 } from '@/lib/clerk-marks-sync';
 import { useLocalExams } from '@/lib/local-exams';
 import { useLocalUserAttempts } from '@/lib/local-attempts';
+import { useIsHydrated } from '@/lib/local-store-utils';
+import { computeAllCategoryProgress } from '@/lib/test-progress';
 import { getAttemptDisplayScore } from '@/lib/scoring';
 import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
+import { TestProgressBar } from './TestProgressBar';
 
 interface PortalDashboardClientProps {
   view?: 'hub' | 'track';
@@ -142,6 +147,65 @@ function formatCleanExamSubtitle(
   return cleaned;
 }
 
+function LoginRequiredBanner({
+  redirectUrl,
+  isEn,
+}: {
+  redirectUrl: string;
+  isEn: boolean;
+}) {
+  return (
+    <div
+      role="status"
+      className="studio-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border-amber-200/80 bg-amber-50/75 px-5 py-4"
+    >
+      <div className="flex items-center gap-3">
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+          <Lock className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-xs font-semibold text-slate-950">
+            {isEn
+              ? 'Login required before starting a test'
+              : 'Anmeldung vor Testbeginn erforderlich'}
+          </p>
+          <p className="text-xs text-slate-600">
+            {isEn
+              ? 'Sign in or create an account to launch any exam and track your completed tests (e.g. 4/18).'
+              : 'Melden Sie sich an oder registrieren Sie sich, um eine Prüfung zu starten und absolvierte Tests (z. B. 4/18) zu verfolgen.'}
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <SignInButton
+          mode="modal"
+          forceRedirectUrl={redirectUrl}
+          signUpForceRedirectUrl={redirectUrl}
+        >
+          <button
+            type="button"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
+          >
+            {isEn ? 'Sign in' : 'Anmelden'}
+          </button>
+        </SignInButton>
+        <SignUpButton
+          mode="modal"
+          forceRedirectUrl={redirectUrl}
+          signInForceRedirectUrl={redirectUrl}
+        >
+          <button
+            type="button"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329]"
+          >
+            {isEn ? 'Sign up' : 'Registrieren'}
+          </button>
+        </SignUpButton>
+      </div>
+    </div>
+  );
+}
+
 export function PortalDashboardClient({
   view = 'hub',
   initialTrack = 'mock',
@@ -151,13 +215,35 @@ export function PortalDashboardClient({
 
   const isTrackView = view === 'track';
   const activeTrack = initialTrack;
-  const { user, clerkUser } = useClerkAppUser();
+  const hydrated = useIsHydrated();
+  const { isLoaded, user, clerkUser } = useClerkAppUser();
+  const authReady = hydrated && isLoaded;
   const exams = useLocalExams(false);
   const attempts = useLocalUserAttempts(user?.id);
   const syncedMarks = useMemo(
     () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
     [clerkUser, user]
   );
+  const progressByCategory = useMemo(
+    () =>
+      computeAllCategoryProgress(
+        exams,
+        user ? attempts : [],
+        user ? syncedMarks : {}
+      ),
+    [attempts, exams, syncedMarks, user]
+  );
+  const totalCompleted =
+    progressByCategory.mock.completed +
+    progressByCategory.lesen.completed +
+    progressByCategory.grammar.completed +
+    progressByCategory.listening.completed;
+  const totalAvailable =
+    progressByCategory.mock.total +
+    progressByCategory.lesen.total +
+    progressByCategory.grammar.total +
+    progressByCategory.listening.total;
+  const activeProgress = progressByCategory[activeTrack];
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -213,23 +299,51 @@ export function PortalDashboardClient({
                 </p>
               </div>
 
-              {user && (
-                <Link
-                  href="/history"
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-950"
-                >
-                  <span>
-                    {isEn ? 'Past results' : 'Bisherige Ergebnisse'}
+              {authReady && user && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-slate-800 shadow-2xs tabular-nums"
+                    title={
+                      isEn
+                        ? 'Total distinct tests completed across all categories'
+                        : 'Insgesamt absolvierte Tests über alle Kategorien'
+                    }
+                  >
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 ${
+                        totalCompleted > 0 ? 'text-emerald-600' : 'text-slate-400'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {totalCompleted}/{totalAvailable}
+                    </span>
+                    <span className="font-sans font-medium text-slate-500">
+                      {isEn ? 'given' : 'absolviert'}
+                    </span>
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                  <Link
+                    href="/history"
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-950"
+                  >
+                    <span>
+                      {isEn ? 'Past results' : 'Bisherige Ergebnisse'}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               )}
             </div>
+
+            {authReady && !user && (
+              <LoginRequiredBanner redirectUrl="/telc" isEn={isEn} />
+            )}
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               {TRACK_OPTIONS.map((opt) => {
                 const spec = getCategorySpec(opt.id);
-                const count = exams.filter((e) => e.category === opt.id).length;
+                const prog = progressByCategory[opt.id];
+                const count = prog.total;
                 const IconComp =
                   opt.id === 'mock'
                     ? Award
@@ -245,15 +359,31 @@ export function PortalDashboardClient({
                     className="studio-card studio-card-interactive group flex flex-col justify-between rounded-3xl p-7"
                   >
                     <div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span
                           className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl ${opt.iconBgClass}`}
                         >
                           <IconComp className="h-5 w-5" aria-hidden="true" />
                         </span>
-                        <span className="rounded-full bg-slate-100/80 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 tabular-nums">
-                          {count} Tests
-                        </span>
+                        {authReady && user ? (
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                              prog.completed >= count && count > 0
+                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15'
+                                : prog.completed > 0
+                                  ? 'bg-slate-950 text-white'
+                                  : 'bg-slate-100/80 text-slate-600'
+                            }`}
+                          >
+                            <span>
+                              {prog.label} {isEn ? 'Tests' : 'Tests'}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-slate-100/80 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 tabular-nums">
+                            {count} Tests
+                          </span>
+                        )}
                       </div>
 
                       <h2 className="studio-heading mt-6 text-xl font-semibold tracking-[-0.02em] text-slate-950">
@@ -262,6 +392,25 @@ export function PortalDashboardClient({
                       <p className="studio-prose mt-1.5 text-sm leading-relaxed text-slate-500">
                         {isEn ? opt.descEn : opt.descDe}
                       </p>
+
+                      {authReady && user && (
+                        <div className="mt-4 space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <span>
+                              {isEn ? 'Tests given' : 'Tests absolviert'}
+                            </span>
+                            <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                              {prog.label} ({prog.percentage}%)
+                            </span>
+                          </div>
+                          <TestProgressBar
+                            completed={prog.completed}
+                            total={count}
+                            percentage={prog.percentage}
+                            ariaLabel={`${isEn ? opt.titleEn : opt.titleDe}: ${prog.label}`}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <footer className="mt-7 flex items-center justify-between border-t border-slate-100 pt-5">
@@ -304,18 +453,28 @@ export function PortalDashboardClient({
               >
                 {TRACK_OPTIONS.map((opt) => {
                   const isActive = opt.id === activeTrack;
+                  const optProg = progressByCategory[opt.id];
                   return (
                     <Link
                       key={opt.id}
                       href={`/telc/${opt.id}`}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                         isActive
                           ? 'bg-white text-slate-950 shadow-xs'
                           : 'text-slate-500 hover:text-slate-950'
                       }`}
                     >
-                      {isEn ? opt.shortLabelEn : opt.shortLabelDe}
+                      <span>{isEn ? opt.shortLabelEn : opt.shortLabelDe}</span>
+                      {authReady && user && (
+                        <span
+                          className={`font-mono text-[10px] tabular-nums ${
+                            isActive ? 'text-slate-500' : 'text-slate-400'
+                          }`}
+                        >
+                          {optProg.label}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}
@@ -328,9 +487,18 @@ export function PortalDashboardClient({
                   {isEn ? activeTrackMeta.titleEn : activeTrackMeta.titleDe}
                 </h1>
                 <p className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
-                  {trackExams.length} Tests · {activeSpec.totalMinutes} min ·{' '}
-                  {activeSpec.maxPoints} pts ({isEn ? 'pass' : 'ab'}{' '}
-                  {activeSpec.passThreshold})
+                  {authReady && user ? (
+                    <>
+                      <span className="font-semibold text-slate-900">
+                        {activeProgress.label}
+                      </span>{' '}
+                      {isEn ? 'Tests given' : 'Tests absolviert'} ·{' '}
+                    </>
+                  ) : (
+                    <>{trackExams.length} Tests · </>
+                  )}
+                  {activeSpec.totalMinutes} min · {activeSpec.maxPoints} pts (
+                  {isEn ? 'pass' : 'ab'} {activeSpec.passThreshold})
                 </p>
               </div>
 
@@ -350,6 +518,13 @@ export function PortalDashboardClient({
               </div>
             </div>
 
+            {authReady && !user && (
+              <LoginRequiredBanner
+                redirectUrl={`/telc/${activeTrack}`}
+                isEn={isEn}
+              />
+            )}
+
             <section
               aria-labelledby="available-exams-heading"
               className="studio-card overflow-hidden rounded-3xl"
@@ -357,6 +532,43 @@ export function PortalDashboardClient({
               <h2 id="available-exams-heading" className="sr-only">
                 {isEn ? activeTrackMeta.titleEn : activeTrackMeta.titleDe}
               </h2>
+
+              {authReady && user && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-6 py-3.5">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                    <CheckCircle2
+                      className={`h-4 w-4 shrink-0 ${
+                        activeProgress.completed > 0
+                          ? 'text-emerald-600'
+                          : 'text-slate-400'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="font-medium text-slate-600">
+                      {isEn ? 'Tests given' : 'Gegebene Tests'}:
+                    </span>
+                    <span className="rounded-full bg-slate-950 px-2.5 py-0.5 font-mono text-xs font-semibold text-white tabular-nums">
+                      {activeProgress.label}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                      ({activeProgress.percentage}%)
+                    </span>
+                    {activeProgress.inProgress > 0 && (
+                      <span className="text-[11px] font-medium text-amber-700">
+                        · {activeProgress.inProgress}{' '}
+                        {isEn ? 'in progress' : 'laufend'}
+                      </span>
+                    )}
+                  </div>
+                  <TestProgressBar
+                    completed={activeProgress.completed}
+                    total={activeProgress.total}
+                    percentage={activeProgress.percentage}
+                    ariaLabel={`${isEn ? 'Tests given' : 'Gegebene Tests'}: ${activeProgress.label}`}
+                    className="h-2 w-full sm:w-44"
+                  />
+                </div>
+              )}
 
               {filteredExams.length === 0 ? (
                 <div className="px-6 py-14 text-center text-sm text-slate-500">
@@ -474,12 +686,28 @@ export function PortalDashboardClient({
                             </Link>
                           )}
 
-                          {user ? (
+                          {!authReady ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="inline-flex min-h-8 cursor-wait items-center gap-1.5 rounded-full bg-slate-200 px-4 py-1.5 text-xs font-semibold text-slate-500"
+                            >
+                              <span>{isEn ? 'Checking…' : 'Prüfe…'}</span>
+                            </button>
+                          ) : user ? (
                             <Link
                               href={`/exam/${exam.id}/start`}
                               className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329]"
                             >
-                              <span>{isEn ? 'Start' : 'Starten'}</span>
+                              <span>
+                                {scoreDisplay
+                                  ? isEn
+                                    ? 'Retake'
+                                    : 'Wiederholen'
+                                  : isEn
+                                    ? 'Start'
+                                    : 'Starten'}
+                              </span>
                               <ArrowRight
                                 className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                                 aria-hidden="true"
@@ -493,13 +721,17 @@ export function PortalDashboardClient({
                             >
                               <button
                                 type="button"
-                                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329]"
+                                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/15 bg-white px-4 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white"
                               >
-                                <span>{isEn ? 'Start' : 'Starten'}</span>
-                                <ArrowRight
-                                  className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                                <Lock
+                                  className="h-3.5 w-3.5"
                                   aria-hidden="true"
                                 />
+                                <span>
+                                  {isEn
+                                    ? 'Sign in to start'
+                                    : 'Anmelden zum Start'}
+                                </span>
                               </button>
                             </SignInButton>
                           )}
@@ -511,7 +743,7 @@ export function PortalDashboardClient({
               )}
             </section>
 
-            {!user && (
+            {authReady && !user && (
               <p className="text-center text-xs text-slate-400">
                 {isEn ? (
                   <>

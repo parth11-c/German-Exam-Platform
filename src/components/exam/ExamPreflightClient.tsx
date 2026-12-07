@@ -90,7 +90,7 @@ export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
   };
 
   const handleStartExam = async () => {
-    if (!rulesConfirmed || isStarting) return;
+    if (!user || !rulesConfirmed || isStarting) return;
     setIsStarting(true);
     setErrorMsg('');
 

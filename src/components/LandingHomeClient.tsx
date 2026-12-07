@@ -1,9 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useClerkAppUser } from '@/lib/clerk-user';
+import { readSyncedMarksFromClerk } from '@/lib/clerk-marks-sync';
+import { useLocalExams } from '@/lib/local-exams';
+import { useLocalUserAttempts } from '@/lib/local-attempts';
+import { useIsHydrated } from '@/lib/local-store-utils';
+import { computeCategoryProgress } from '@/lib/test-progress';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
@@ -15,7 +20,25 @@ interface LandingHomeClientProps {
 export function LandingHomeClient({
   telcExamCount,
 }: LandingHomeClientProps) {
-  const { user } = useClerkAppUser();
+  const hydrated = useIsHydrated();
+  const { isLoaded, user, clerkUser } = useClerkAppUser();
+  const authReady = hydrated && isLoaded;
+  const exams = useLocalExams(false);
+  const attempts = useLocalUserAttempts(user?.id);
+  const syncedMarks = useMemo(
+    () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
+    [clerkUser, user]
+  );
+  const mockProgress = useMemo(
+    () =>
+      computeCategoryProgress(
+        exams,
+        user ? attempts : [],
+        user ? syncedMarks : {},
+        'mock'
+      ),
+    [attempts, exams, syncedMarks, user]
+  );
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
@@ -71,9 +94,18 @@ export function LandingHomeClient({
             </div>
 
             <footer className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5">
-              <span className="font-mono text-xs text-slate-400">
-                {telcExamCount} {isEn ? 'Full Mocks · 3 Skills' : 'Modelltests · 3 Module'}
-              </span>
+              {authReady && user ? (
+                <span className="font-mono text-xs text-slate-500 tabular-nums">
+                  <strong className="font-semibold text-slate-900">
+                    {mockProgress.label}
+                  </strong>{' '}
+                  {isEn ? 'Full Mocks given' : 'Modelltests absolviert'}
+                </span>
+              ) : (
+                <span className="font-mono text-xs text-slate-400">
+                  {telcExamCount} {isEn ? 'Full Mocks · 3 Skills' : 'Modelltests · 3 Module'}
+                </span>
+              )}
               <Link
                 href="/telc"
                 className="inline-flex min-h-9 items-center gap-2 rounded-full bg-slate-950 px-4.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#CE1329]"
