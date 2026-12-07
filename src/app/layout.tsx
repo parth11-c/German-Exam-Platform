@@ -18,6 +18,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const publishableKey =
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+    process.env.CLERK_PUBLISHABLE_KEY;
+
   return (
     <html
       lang="de"
@@ -30,6 +34,7 @@ export default function RootLayout({
         className="notranslate min-h-full flex flex-col font-normal"
       >
         <ClerkProvider
+          {...(publishableKey ? { publishableKey } : {})}
           signInFallbackRedirectUrl="/telc"
           signUpFallbackRedirectUrl="/telc"
         >
