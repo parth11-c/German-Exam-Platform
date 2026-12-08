@@ -24,24 +24,18 @@ export function computeCategoryProgress(
 ): CategoryTestProgress {
   const categoryExams = exams.filter((exam) => exam.category === category);
   const submittedExamIds = new Set<string>();
-  const inProgressExamIds = new Set<string>();
 
   for (const att of attempts) {
     if (att.status === 'submitted') {
       submittedExamIds.add(att.examId);
-    } else if (att.status === 'in_progress') {
-      inProgressExamIds.add(att.examId);
     }
   }
 
   let completed = 0;
-  let inProgress = 0;
 
   for (const exam of categoryExams) {
     if (submittedExamIds.has(exam.id) || Boolean(syncedMarks[exam.id])) {
       completed += 1;
-    } else if (inProgressExamIds.has(exam.id)) {
-      inProgress += 1;
     }
   }
 
@@ -52,7 +46,7 @@ export function computeCategoryProgress(
     category,
     completed,
     total,
-    inProgress,
+    inProgress: 0,
     percentage,
     label: `${completed}/${total}`,
   };

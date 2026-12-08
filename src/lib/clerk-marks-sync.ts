@@ -9,9 +9,10 @@ import type { ClerkUserResource } from './clerk-user';
 import {
   getAttemptDisplayScore,
   getScoreTier,
+  isBetterScoreCandidate,
   type AttemptScoreDisplay,
 } from './scoring';
-import { normalizeExamCategory } from './exam-categories';
+import { getCategorySpec, normalizeExamCategory } from './exam-categories';
 import {
   listLocalUserAttempts,
   reassignLocalAttemptsUser,
@@ -30,10 +31,57 @@ export interface CompactSyncedMark {
   t: number; // passThreshold
   s: string; // submittedAt ISO
   d: ExamMode; // mode
+  /** Compact 1-char-per-item answer choices for items in category range ('-' = blank). */
+  k?: string;
 }
 
 const LEGACY_USERS_KEY = 'telc_local_users_v1';
 const MAX_METADATA_BYTES = 6500;
+
+function getCategoryItemRange(category: ExamCategory): [number, number] {
+  if (category === 'lesen') return [1, 20];
+  if (category === 'grammar') return [21, 40];
+  if (category === 'listening') return [41, 60];
+  return [1, 60];
+}
+
+export function encodeCompactAnswers(
+  answers: Record<string, string>,
+  category: ExamCategory
+): string | undefined {
+  const [start, end] = getCategoryItemRange(category);
+  let out = '';
+  let hasAny = false;
+  for (let n = start; n <= end; n++) {
+    const raw = (answers[String(n)] ?? '').trim().toLowerCase();
+    if (/^[a-z0-9]$/.test(raw)) {
+      out += raw;
+      hasAny = true;
+    } else {
+      out += '-';
+    }
+  }
+  return hasAny ? out : undefined;
+}
+
+export function decodeCompactAnswers(
+  encoded: string | undefined,
+  category: ExamCategory
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!encoded || typeof encoded !== 'string') return out;
+  const [start, end] = getCategoryItemRange(category);
+  const spec = getCategorySpec(category);
+  const maxLen = Math.min(encoded.length, end - start + 1);
+  if (maxLen <= 0 || spec.parts.length === 0) return out;
+  for (let i = 0; i < maxLen; i++) {
+    const ch = encoded[i];
+    if (ch && ch !== '-') {
+      out[String(start + i)] = ch.toLowerCase();
+    }
+  }
+  return out;
+}
 
 function isCompactMark(value: unknown): value is CompactSyncedMark {
   if (!value || typeof value !== 'object') return false;
@@ -62,10 +110,24 @@ export function readSyncedMarksFromClerk(
         ...val,
         c: normalizeExamCategory(val.c),
         d: val.d === 'practice' ? 'practice' : 'strict',
+        k: typeof val.k === 'string' ? val.k : undefined,
       };
     }
   }
   return out;
+}
+
+export function findSyncedMarkByAttemptId(
+  clerkUser: ClerkUserResource | null | undefined,
+  attemptId: string
+): { examId: string; mark: CompactSyncedMark } | null {
+  const marks = readSyncedMarksFromClerk(clerkUser);
+  for (const [examId, mark] of Object.entries(marks)) {
+    if (mark.a === attemptId) {
+      return { examId, mark };
+    }
+  }
+  return null;
 }
 
 export function getDisplayScoreFromSyncedMark(
@@ -86,6 +148,7 @@ function buildCompactMark(attempt: AttemptRecord): CompactSyncedMark | null {
   );
   const disp = getAttemptDisplayScore(attempt, cat);
   if (!disp) return null;
+  const encodedAnswers = encodeCompactAnswers(attempt.answers, cat);
   return {
     a: attempt.id,
     c: cat,
@@ -94,6 +157,7 @@ function buildCompactMark(attempt: AttemptRecord): CompactSyncedMark | null {
     t: disp.passThreshold,
     s: attempt.submittedAt ?? attempt.updatedAt ?? attempt.startedAt,
     d: attempt.mode,
+    ...(encodedAnswers ? { k: encodedAnswers } : {}),
   };
 }
 
@@ -104,15 +168,23 @@ function pruneMarksToSizeLimit(
   const entries = Object.entries(marks).sort(
     ([, a], [, b]) => (Date.parse(b.s) || 0) - (Date.parse(a.s) || 0)
   );
+  const measure = (obj: Record<string, CompactSyncedMark>) =>
+    new TextEncoder().encode(
+      JSON.stringify({ ...baseUnsafeMeta, telcMarks: obj })
+    ).length;
+
   const next: Record<string, CompactSyncedMark> = {};
   for (const [examId, mark] of entries) {
     next[examId] = mark;
-    const payloadSize = new TextEncoder().encode(
-      JSON.stringify({ ...baseUnsafeMeta, telcMarks: next })
-    ).length;
-    if (payloadSize > MAX_METADATA_BYTES) {
-      delete next[examId];
-      break;
+    if (measure(next) > MAX_METADATA_BYTES) {
+      // First drop optional answer string (`k`) before ever dropping marks
+      const { k: _dropped, ...withoutAnswers } = mark;
+      void _dropped;
+      next[examId] = withoutAnswers;
+      if (measure(next) > MAX_METADATA_BYTES) {
+        delete next[examId];
+        break;
+      }
     }
   }
   return next;
@@ -140,14 +212,20 @@ export async function syncAttemptMarksToClerk(
     const prev = currentMarks[att.examId];
     const prevTs = prev ? Date.parse(prev.s) || 0 : -1;
     const nextTs = Date.parse(compact.s) || 0;
-    if (!prev || prev.a === compact.a || nextTs >= prevTs) {
+    const shouldReplace =
+      !prev ||
+      prev.a === compact.a ||
+      isBetterScoreCandidate(compact.p, nextTs, prev.p, prevTs);
+
+    if (shouldReplace) {
       if (
         !prev ||
         prev.a !== compact.a ||
         prev.p !== compact.p ||
         prev.m !== compact.m ||
         prev.t !== compact.t ||
-        prev.s !== compact.s
+        prev.s !== compact.s ||
+        prev.k !== compact.k
       ) {
         currentMarks[att.examId] = compact;
         dirty = true;

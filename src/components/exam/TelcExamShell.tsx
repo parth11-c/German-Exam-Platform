@@ -11,12 +11,13 @@ import type {
   ModuleTimers,
   SafeUser,
 } from '@/types/exam';
-import { countWords } from '@/lib/scoring';
+import { applyExamAnswerSelection, countWords } from '@/lib/scoring';
 import { getCategorySpec } from '@/lib/exam-categories';
 import { enterFullscreenSafe, exitFullscreenSafe } from '@/lib/fullscreen';
 import { useClerkAppUser } from '@/lib/clerk-user';
 import { syncAttemptMarkToClerk } from '@/lib/clerk-marks-sync';
 import {
+  getLocalAttemptById,
   saveLocalAttemptProgress,
   submitLocalAttempt,
 } from '@/lib/local-attempts';
@@ -321,6 +322,27 @@ export function TelcExamShell({
     }
   }, [isSubmitting, persistProgress]);
 
+  const sb2ItemNumbers = useMemo(
+    () => content.sb2.items.map((g) => g.itemNumber),
+    [content.sb2.items]
+  );
+
+  // Prevent resuming an already-ended attempt via browser back/forward cache
+  useEffect(() => {
+    const verifyNotEnded = () => {
+      const current = getLocalAttemptById(initialAttempt.id);
+      if (current?.status === 'submitted' && overlayMode !== 'post_submit') {
+        router.replace(`/results/${initialAttempt.id}`);
+      }
+    };
+    window.addEventListener('pageshow', verifyNotEnded);
+    window.addEventListener('popstate', verifyNotEnded);
+    return () => {
+      window.removeEventListener('pageshow', verifyNotEnded);
+      window.removeEventListener('popstate', verifyNotEnded);
+    };
+  }, [initialAttempt.id, overlayMode, router]);
+
   useEffect(() => {
     if (overlayMode === 'post_submit') {
       void exitFullscreenSafe();
@@ -594,7 +616,7 @@ export function TelcExamShell({
                   }}
                   className="rounded border border-white/30 bg-[#1B3B71] px-7 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#234886]"
                 >
-                  Ergebnisblatt anzeigen
+                  Ergebnis &amp; Lösungen ansehen
                 </button>
                 <button
                   type="button"
@@ -630,8 +652,26 @@ export function TelcExamShell({
               fontSizeScale={0}
               onSelectItem={handleSelectItem}
               onSelectAnswer={(num, opt) => {
-                setAnswers((prev) => ({ ...prev, [String(num)]: opt }));
-                setStatusMessage('Antwort gespeichert');
+                const group = sb2ItemNumbers.includes(num)
+                  ? sb2ItemNumbers
+                  : undefined;
+                const { removedFromItems } = applyExamAnswerSelection(
+                  answers,
+                  num,
+                  opt,
+                  group
+                );
+                setAnswers(
+                  (prev) =>
+                    applyExamAnswerSelection(prev, num, opt, group).nextAnswers
+                );
+                if (removedFromItems.length > 0) {
+                  setStatusMessage(
+                    `Option aus Lücke ${removedFromItems.join(', ')} entfernt und in Lücke ${num} gesetzt`
+                  );
+                } else {
+                  setStatusMessage('Antwort gespeichert');
+                }
               }}
               onClearPartAnswers={(itemNums) => {
                 setAnswers((prev) => {
@@ -680,8 +720,26 @@ export function TelcExamShell({
               fontSizeScale={0}
               onSelectItem={handleSelectItem}
               onSelectAnswer={(num, opt) => {
-                setAnswers((prev) => ({ ...prev, [String(num)]: opt }));
-                setStatusMessage('Antwort gespeichert');
+                const group = sb2ItemNumbers.includes(num)
+                  ? sb2ItemNumbers
+                  : undefined;
+                const { removedFromItems } = applyExamAnswerSelection(
+                  answers,
+                  num,
+                  opt,
+                  group
+                );
+                setAnswers(
+                  (prev) =>
+                    applyExamAnswerSelection(prev, num, opt, group).nextAnswers
+                );
+                if (removedFromItems.length > 0) {
+                  setStatusMessage(
+                    `Option aus Lücke ${removedFromItems.join(', ')} entfernt und in Lücke ${num} gesetzt`
+                  );
+                } else {
+                  setStatusMessage('Antwort gespeichert');
+                }
               }}
             />
           )}

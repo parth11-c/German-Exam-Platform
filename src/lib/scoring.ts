@@ -90,6 +90,107 @@ export function getAttemptDisplayScore(
   };
 }
 
+/** Extracts the numeric test index (e.g. 1..18) while ignoring level tags like "B1". */
+export function extractExamOrderNumber(
+  title: string,
+  examId?: string
+): number {
+  const withoutLevel = title.replace(/\btelc\s+deutsch\s+[abc][12]\b/gi, '');
+  const titleMatch = withoutLevel.match(/\b(\d{1,3})\b/);
+  if (titleMatch) {
+    return Number(titleMatch[1]);
+  }
+  if (examId) {
+    const idMatch = examId.match(/-(\d{1,3})(?:$|-)/);
+    if (idMatch) return Number(idMatch[1]);
+  }
+  return Number.MAX_SAFE_INTEGER;
+}
+
+export function getAttemptTimestamp(attempt: AttemptRecord): number {
+  return (
+    Date.parse(attempt.submittedAt ?? attempt.updatedAt ?? attempt.startedAt) ||
+    0
+  );
+}
+
+/**
+ * Returns true if candidate (points, timestamp) beats or ties-with-newer
+ * the current best (points, timestamp).
+ */
+export function isBetterScoreCandidate(
+  candidatePoints: number,
+  candidateTs: number,
+  bestPoints: number,
+  bestTs: number
+): boolean {
+  if (candidatePoints !== bestPoints) {
+    return candidatePoints > bestPoints;
+  }
+  return candidateTs >= bestTs;
+}
+
+/**
+ * Picks the highest-scoring submitted attempt for a given exam
+ * (ties break by most recent submission timestamp).
+ */
+export function getBestSubmittedAttemptForExam(
+  attempts: AttemptRecord[],
+  examId: string,
+  fallbackCategory: ExamCategory = 'mock'
+): AttemptRecord | undefined {
+  let best: AttemptRecord | undefined;
+  let bestPoints = -1;
+  let bestTs = -1;
+
+  for (const att of attempts) {
+    if (att.examId !== examId || att.status !== 'submitted' || !att.scoreSummary) {
+      continue;
+    }
+    const disp = getAttemptDisplayScore(att, fallbackCategory);
+    const pts = disp?.points ?? 0;
+    const ts = getAttemptTimestamp(att);
+    if (!best || isBetterScoreCandidate(pts, ts, bestPoints, bestTs)) {
+      best = att;
+      bestPoints = pts;
+      bestTs = ts;
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Applies an answer choice while enforcing uniqueness across parts where one
+ * option can only be placed in one gap at a time (e.g. Sprachbausteine Teil 2).
+ * If `optionId` is already assigned to an older item in `uniqueGroupItems`,
+ * that older assignment is removed and `itemNumber` receives the option.
+ */
+export function applyExamAnswerSelection(
+  prevAnswers: Record<string, string>,
+  itemNumber: number,
+  optionId: string,
+  uniqueGroupItems?: readonly number[]
+): { nextAnswers: Record<string, string>; removedFromItems: number[] } {
+  const nextAnswers: Record<string, string> = { ...prevAnswers };
+  const removedFromItems: number[] = [];
+  const normalizedOpt = optionId.trim().toLowerCase();
+
+  if (uniqueGroupItems && normalizedOpt) {
+    for (const otherItem of uniqueGroupItems) {
+      if (otherItem === itemNumber) continue;
+      const existing = (nextAnswers[String(otherItem)] ?? '').trim().toLowerCase();
+      if (existing === normalizedOpt) {
+        delete nextAnswers[String(otherItem)];
+        removedFromItems.push(otherItem);
+      }
+    }
+  }
+
+  nextAnswers[String(itemNumber)] = optionId;
+  return { nextAnswers, removedFromItems };
+}
+
 export const DEFAULT_TIMERS = {
   reading_language: 90 * 60, // 5400s
   listening: 30 * 60, // 1800s

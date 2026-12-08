@@ -125,7 +125,22 @@ export function createLocalAttempt(
   };
 
   const all = safeReadJson<AttemptRecord[]>(ATTEMPTS_KEY, []);
-  if (!writeAllAttempts([attempt, ...all])) {
+  const remaining: AttemptRecord[] = [];
+  for (const existing of all) {
+    if (existing.userId === userId && existing.status === 'in_progress') {
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.removeItem(`telc_attempt_draft_${existing.id}`);
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+      continue;
+    }
+    remaining.push(existing);
+  }
+
+  if (!writeAllAttempts([attempt, ...remaining])) {
     return {
       error: 'Prüfungsversuch konnte auf dem Gerät nicht gespeichert werden.',
     };

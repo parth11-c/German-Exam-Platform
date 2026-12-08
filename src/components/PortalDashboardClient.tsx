@@ -14,12 +14,9 @@ import {
   PenLine,
   Search,
 } from 'lucide-react';
-import type {
-  AttemptRecord,
-  ExamCategory,
-} from '@/types/exam';
+import type { ExamCategory } from '@/types/exam';
 import { getCategorySpec } from '@/lib/exam-categories';
-import { enterFullscreenSafe, exitFullscreenSafe } from '@/lib/fullscreen';
+import { exitFullscreenSafe } from '@/lib/fullscreen';
 import { useClerkAppUser } from '@/lib/clerk-user';
 import {
   getDisplayScoreFromSyncedMark,
@@ -29,7 +26,13 @@ import { useLocalExams } from '@/lib/local-exams';
 import { useLocalUserAttempts } from '@/lib/local-attempts';
 import { useIsHydrated } from '@/lib/local-store-utils';
 import { computeAllCategoryProgress } from '@/lib/test-progress';
-import { getAttemptDisplayScore } from '@/lib/scoring';
+import {
+  extractExamOrderNumber,
+  getAttemptDisplayScore,
+  getAttemptTimestamp,
+  getBestSubmittedAttemptForExam,
+  isBetterScoreCandidate,
+} from '@/lib/scoring';
 import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
@@ -107,25 +110,6 @@ const TRACK_OPTIONS: TrackMeta[] = [
 
 function formatCleanExamTitle(title: string): string {
   return title.replace(/^telc Deutsch B1\s*·\s*/i, '').trim();
-}
-
-function getLatestSubmittedAttempt(
-  attempts: AttemptRecord[],
-  examId: string
-): AttemptRecord | undefined {
-  let latest: AttemptRecord | undefined;
-  let latestTs = -1;
-  for (const att of attempts) {
-    if (att.examId !== examId || att.status !== 'submitted' || !att.scoreSummary) {
-      continue;
-    }
-    const ts = Date.parse(att.submittedAt ?? att.updatedAt ?? att.startedAt) || 0;
-    if (ts > latestTs) {
-      latestTs = ts;
-      latest = att;
-    }
-  }
-  return latest;
 }
 
 function formatCleanExamSubtitle(
@@ -254,7 +238,14 @@ export function PortalDashboardClient({
     TRACK_OPTIONS.find((opt) => opt.id === activeTrack) ?? TRACK_OPTIONS[0];
   const activeSpec = getCategorySpec(activeTrack);
 
-  const trackExams = exams.filter((exam) => exam.category === activeTrack);
+  const trackExams = exams
+    .filter((exam) => exam.category === activeTrack)
+    .sort((a, b) => {
+      const diff =
+        extractExamOrderNumber(a.title, a.id) -
+        extractExamOrderNumber(b.title, b.id);
+      return diff !== 0 ? diff : a.title.localeCompare(b.title, 'de');
+    });
   const filteredExams = trackExams.filter((exam) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -553,12 +544,6 @@ export function PortalDashboardClient({
                     <span className="font-mono text-[11px] text-slate-500 tabular-nums">
                       ({activeProgress.percentage}%)
                     </span>
-                    {activeProgress.inProgress > 0 && (
-                      <span className="text-[11px] font-medium text-amber-700">
-                        · {activeProgress.inProgress}{' '}
-                        {isEn ? 'in progress' : 'laufend'}
-                      </span>
-                    )}
                   </div>
                   <TestProgressBar
                     completed={activeProgress.completed}
@@ -579,35 +564,43 @@ export function PortalDashboardClient({
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {filteredExams.map((exam, idx) => {
-                    const inProgress = user
-                      ? attempts.find(
-                          (a) =>
-                            a.examId === exam.id && a.status === 'in_progress'
+                    const bestLocalSubmitted = user
+                      ? getBestSubmittedAttemptForExam(
+                          attempts,
+                          exam.id,
+                          activeTrack
                         )
                       : undefined;
-                    const latestLocalSubmitted = user
-                      ? getLatestSubmittedAttempt(attempts, exam.id)
-                      : undefined;
+                    const bestLocalScore = bestLocalSubmitted
+                      ? getAttemptDisplayScore(bestLocalSubmitted, activeTrack)
+                      : null;
                     const syncedMark = user ? syncedMarks[exam.id] : undefined;
-                    const localTs = latestLocalSubmitted
-                      ? Date.parse(
-                          latestLocalSubmitted.submittedAt ??
-                            latestLocalSubmitted.updatedAt ??
-                            latestLocalSubmitted.startedAt
-                        ) || 0
+                    const localTs = bestLocalSubmitted
+                      ? getAttemptTimestamp(bestLocalSubmitted)
                       : -1;
                     const syncedTs = syncedMark
                       ? Date.parse(syncedMark.s) || 0
                       : -1;
                     const preferLocal =
-                      Boolean(latestLocalSubmitted) &&
-                      (localTs >= syncedTs ||
-                        latestLocalSubmitted?.id === syncedMark?.a);
-                    const scoreDisplay = preferLocal && latestLocalSubmitted
-                      ? getAttemptDisplayScore(latestLocalSubmitted, activeTrack)
-                      : syncedMark
-                        ? getDisplayScoreFromSyncedMark(syncedMark)
-                        : null;
+                      Boolean(bestLocalSubmitted && bestLocalScore) &&
+                      (!syncedMark ||
+                        bestLocalSubmitted!.id === syncedMark.a ||
+                        isBetterScoreCandidate(
+                          bestLocalScore!.points,
+                          localTs,
+                          syncedMark.p,
+                          syncedTs
+                        ));
+                    const scoreDisplay =
+                      preferLocal && bestLocalScore
+                        ? bestLocalScore
+                        : syncedMark
+                          ? getDisplayScoreFromSyncedMark(syncedMark)
+                          : null;
+                    const reviewAttemptId =
+                      preferLocal && bestLocalSubmitted
+                        ? bestLocalSubmitted.id
+                        : (syncedMark?.a ?? bestLocalSubmitted?.id);
                     const rowNumber = String(idx + 1).padStart(2, '0');
 
                     return (
@@ -634,55 +627,33 @@ export function PortalDashboardClient({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">
-                          {scoreDisplay &&
-                            (preferLocal && latestLocalSubmitted ? (
-                              <Link
-                                href={`/results/${latestLocalSubmitted.id}`}
-                                aria-label={
-                                  isEn
-                                    ? `${scoreDisplay.points} / ${scoreDisplay.maxPoints} pts · ${scoreDisplay.tierInfo.labelEn} — View results`
-                                    : `${scoreDisplay.points} / ${scoreDisplay.maxPoints} Pkt. · ${scoreDisplay.tierInfo.labelDe} — Ergebnis ansehen`
-                                }
-                                className="inline-flex rounded-full"
-                              >
-                                <ScoreMarksBadge
-                                  points={scoreDisplay.points}
-                                  maxPoints={scoreDisplay.maxPoints}
-                                  tierInfo={scoreDisplay.tierInfo}
-                                  locale={locale}
-                                  showTierLabel
-                                  interactive
-                                />
-                              </Link>
-                            ) : (
-                              <span
-                                title={
-                                  isEn
-                                    ? 'Synced across your devices via Clerk'
-                                    : 'Geräteübergreifend über Clerk synchronisiert'
-                                }
-                                className="inline-flex rounded-full"
-                              >
-                                <ScoreMarksBadge
-                                  points={scoreDisplay.points}
-                                  maxPoints={scoreDisplay.maxPoints}
-                                  tierInfo={scoreDisplay.tierInfo}
-                                  locale={locale}
-                                  showTierLabel
-                                />
-                              </span>
-                            ))}
-
-                          {inProgress && (
+                          {scoreDisplay && reviewAttemptId && (
                             <Link
-                              href={`/attempt/${inProgress.id}`}
-                              onClick={() => {
-                                void enterFullscreenSafe();
-                              }}
-                              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                              href={`/results/${reviewAttemptId}`}
+                              aria-label={
+                                isEn
+                                  ? `${scoreDisplay.points} / ${scoreDisplay.maxPoints} pts · ${scoreDisplay.tierInfo.labelEn} — View results`
+                                  : `${scoreDisplay.points} / ${scoreDisplay.maxPoints} Pkt. · ${scoreDisplay.tierInfo.labelDe} — Ergebnis ansehen`
+                              }
+                              className="inline-flex rounded-full"
                             >
-                              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                              {isEn ? 'Resume' : 'Fortsetzen'}
+                              <ScoreMarksBadge
+                                points={scoreDisplay.points}
+                                maxPoints={scoreDisplay.maxPoints}
+                                tierInfo={scoreDisplay.tierInfo}
+                                locale={locale}
+                                showTierLabel
+                                interactive
+                              />
+                            </Link>
+                          )}
+
+                          {authReady && user && reviewAttemptId && (
+                            <Link
+                              href={`/results/${reviewAttemptId}`}
+                              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50"
+                            >
+                              {isEn ? 'Review' : 'Lösungen'}
                             </Link>
                           )}
 

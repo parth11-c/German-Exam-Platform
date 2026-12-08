@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CheckCircle2, Cloud } from 'lucide-react';
-import type { ExamCategory } from '@/types/exam';
+import { ArrowLeft, ArrowRight, CheckCircle2, Cloud, Trophy } from 'lucide-react';
+import type { AttemptRecord, ExamCategory } from '@/types/exam';
 import { useClerkAppUser } from '@/lib/clerk-user';
 import {
   getDisplayScoreFromSyncedMark,
@@ -14,22 +14,39 @@ import { getLocalExamById, useLocalExams } from '@/lib/local-exams';
 import { useLocalUserAttempts } from '@/lib/local-attempts';
 import { useIsHydrated } from '@/lib/local-store-utils';
 import { computeAllCategoryProgress } from '@/lib/test-progress';
-import { getAttemptDisplayScore, type AttemptScoreDisplay } from '@/lib/scoring';
+import {
+  extractExamOrderNumber,
+  getAttemptDisplayScore,
+  getAttemptTimestamp,
+  getBestSubmittedAttemptForExam,
+  isBetterScoreCandidate,
+  type AttemptScoreDisplay,
+} from '@/lib/scoring';
 import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 import { TestProgressBar } from './TestProgressBar';
 
+const CATEGORY_ORDER: ExamCategory[] = [
+  'mock',
+  'lesen',
+  'grammar',
+  'listening',
+];
+
 interface HistoryRowItem {
   id: string;
+  examId: string;
+  examOrder: number;
   examTitle: string;
   category: ExamCategory;
   dateIso: string;
-  status: 'in_progress' | 'submitted';
-  scoreDisplay: AttemptScoreDisplay | null;
+  status: 'submitted';
+  scoreDisplay: AttemptScoreDisplay;
   passed: boolean;
   isLocalFullAttempt: boolean;
+  attemptCount: number;
 }
 
 export function HistoryClient() {
@@ -63,44 +80,119 @@ export function HistoryClient() {
 
   const rows: HistoryRowItem[] = useMemo(() => {
     if (!user) return [];
-    const localAttemptIds = new Set(attempts.map((a) => a.id));
-    const list: HistoryRowItem[] = attempts.map((att) => {
-      const cat = att.examCategory ?? att.scoreSummary?.category ?? 'mock';
-      const scoreDisplay =
-        att.status === 'submitted' ? getAttemptDisplayScore(att, cat) : null;
-      return {
-        id: att.id,
-        examTitle: att.examTitle ?? att.examId,
-        category: cat,
-        dateIso: att.startedAt,
-        status: att.status,
-        scoreDisplay,
-        passed: Boolean(att.scoreSummary?.writtenPassed),
-        isLocalFullAttempt: true,
-      };
-    });
 
-    const synced = readSyncedMarksFromClerk(clerkUser);
-    for (const [examId, mark] of Object.entries(synced)) {
-      if (localAttemptIds.has(mark.a)) continue;
-      const exam = getLocalExamById(examId);
-      const scoreDisplay = getDisplayScoreFromSyncedMark(mark);
-      list.push({
-        id: mark.a,
-        examTitle: exam?.title ?? examId,
-        category: mark.c,
-        dateIso: mark.s,
-        status: 'submitted',
-        scoreDisplay,
-        passed: mark.p >= mark.t,
-        isLocalFullAttempt: false,
-      });
+    const localByExam = new Map<string, AttemptRecord[]>();
+    for (const att of attempts) {
+      const list = localByExam.get(att.examId) ?? [];
+      list.push(att);
+      localByExam.set(att.examId, list);
     }
 
-    return list.sort(
-      (a, b) => (Date.parse(b.dateIso) || 0) - (Date.parse(a.dateIso) || 0)
-    );
+    const synced = readSyncedMarksFromClerk(clerkUser);
+    const allExamIds = new Set<string>([
+      ...localByExam.keys(),
+      ...Object.keys(synced),
+    ]);
+
+    const list: HistoryRowItem[] = [];
+
+    for (const examId of allExamIds) {
+      const examAttempts = localByExam.get(examId) ?? [];
+      const syncedMark = synced[examId];
+      const examMeta = getLocalExamById(examId);
+
+      const submittedAttempts = examAttempts.filter(
+        (a) => a.status === 'submitted' && Boolean(a.scoreSummary)
+      );
+
+      const firstLocal = examAttempts[0];
+      const category: ExamCategory =
+        firstLocal?.examCategory ??
+        firstLocal?.scoreSummary?.category ??
+        syncedMark?.c ??
+        examMeta?.category ??
+        'mock';
+
+      const examTitle =
+        examMeta?.title ?? firstLocal?.examTitle ?? examId;
+      const examOrder = extractExamOrderNumber(examTitle, examId);
+
+      const bestLocal = getBestSubmittedAttemptForExam(
+        submittedAttempts,
+        examId,
+        category
+      );
+      const bestLocalDisplay = bestLocal
+        ? getAttemptDisplayScore(bestLocal, category)
+        : null;
+      const bestLocalTs = bestLocal ? getAttemptTimestamp(bestLocal) : -1;
+
+      const syncedDisplay = syncedMark
+        ? getDisplayScoreFromSyncedMark(syncedMark)
+        : null;
+      const syncedTs = syncedMark ? Date.parse(syncedMark.s) || 0 : -1;
+
+      if (bestLocalDisplay || syncedDisplay) {
+        const useLocal =
+          Boolean(bestLocal && bestLocalDisplay) &&
+          (!syncedMark ||
+            bestLocal!.id === syncedMark.a ||
+            isBetterScoreCandidate(
+              bestLocalDisplay!.points,
+              bestLocalTs,
+              syncedMark.p,
+              syncedTs
+            ));
+
+        const chosenId = useLocal ? bestLocal!.id : syncedMark!.a;
+        const chosenScore = useLocal ? bestLocalDisplay! : syncedDisplay!;
+        const chosenDateIso = useLocal
+          ? bestLocal!.submittedAt ??
+            bestLocal!.updatedAt ??
+            bestLocal!.startedAt
+          : syncedMark!.s;
+
+        const distinctIds = new Set(submittedAttempts.map((a) => a.id));
+        if (syncedMark) distinctIds.add(syncedMark.a);
+        const chosenIsLocal =
+          useLocal || submittedAttempts.some((a) => a.id === chosenId);
+
+        list.push({
+          id: chosenId,
+          examId,
+          examOrder,
+          examTitle,
+          category,
+          dateIso: chosenDateIso,
+          status: 'submitted',
+          scoreDisplay: chosenScore,
+          passed: chosenScore.points >= chosenScore.passThreshold,
+          isLocalFullAttempt: chosenIsLocal,
+          attemptCount: Math.max(1, distinctIds.size),
+        });
+      }
+    }
+
+    return list.sort((a, b) => {
+      const catDiff =
+        CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category);
+      if (catDiff !== 0) return catDiff;
+      if (a.examOrder !== b.examOrder) return a.examOrder - b.examOrder;
+      return a.examTitle.localeCompare(b.examTitle, 'de');
+    });
   }, [attempts, clerkUser, user]);
+
+  const bestScoreByCategory = useMemo(() => {
+    const best: Partial<Record<ExamCategory, AttemptScoreDisplay>> = {};
+    for (const row of rows) {
+      if (row.status !== 'submitted' || !row.scoreDisplay) continue;
+      const cur = best[row.category];
+      if (!cur || row.scoreDisplay.points > cur.points) {
+        best[row.category] = row.scoreDisplay;
+      }
+    }
+    return best;
+  }, [rows]);
 
   if (!hydrated || !isLoaded || !user) {
     return (
@@ -113,6 +205,11 @@ export function HistoryClient() {
   const filteredRows = rows.filter((row) =>
     filter === 'all' ? true : row.category === filter
   );
+
+  const groupedCategories = CATEGORY_ORDER.map((cat) => ({
+    category: cat,
+    items: filteredRows.filter((r) => r.category === cat),
+  })).filter((group) => group.items.length > 0);
 
   const trackLabel: Record<ExamCategory, string> = {
     mock: 'Mock',
@@ -143,8 +240,8 @@ export function HistoryClient() {
             </h1>
             <p className="studio-prose mt-1 text-sm text-slate-500">
               {isEn
-                ? 'Local device attempts and Clerk-synced marks.'
-                : 'Lokale Prüfungsversuche und über Clerk synchronisierte Punkte.'}
+                ? 'Organized test-wise · Always showing your best result and best score per test.'
+                : 'Nach Tests geordnet · Zeigt pro Test immer das beste Ergebnis und die höchste Punktzahl.'}
             </p>
           </div>
 
@@ -171,6 +268,7 @@ export function HistoryClient() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(['mock', 'lesen', 'grammar', 'listening'] as const).map((cat) => {
             const prog = progressByCategory[cat];
+            const bestInCat = bestScoreByCategory[cat];
             const isSelected = filter === cat;
             return (
               <button
@@ -198,6 +296,17 @@ export function HistoryClient() {
                   ariaLabel={`${trackLabel[cat]}: ${prog.label}`}
                   className="mt-2.5 h-1.5 w-full"
                 />
+                <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-slate-500">
+                  <span className="inline-flex items-center gap-1">
+                    <Trophy className="h-3 w-3 text-amber-500" aria-hidden="true" />
+                    {isEn ? 'Best score' : 'Bestwert'}
+                  </span>
+                  <span className="font-mono font-semibold text-slate-800 tabular-nums">
+                    {bestInCat
+                      ? `${bestInCat.points} / ${bestInCat.maxPoints}`
+                      : '—'}
+                  </span>
+                </div>
               </button>
             );
           })}
@@ -251,99 +360,141 @@ export function HistoryClient() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredRows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="transition-colors hover:bg-slate-50/70"
-                  >
-                    <td className="px-6 py-4 font-semibold text-slate-950">
-                      {row.examTitle}
-                    </td>
-                    <td className="px-5 py-4 text-slate-500">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                        {trackLabel[row.category]}
-                      </span>
-                    </td>
-                    <td
-                      className="px-5 py-4 text-slate-500 tabular-nums"
-                      suppressHydrationWarning
-                    >
-                      {new Date(row.dateIso).toLocaleDateString(
-                        isEn ? 'en-GB' : 'de-DE',
-                        {
-                          dateStyle: 'medium',
-                          timeZone: 'Europe/Berlin',
-                        }
-                      )}
-                    </td>
-                    <td className="px-5 py-4">
-                      {row.scoreDisplay ? (
-                        <ScoreMarksBadge
-                          points={row.scoreDisplay.points}
-                          maxPoints={row.scoreDisplay.maxPoints}
-                          tierInfo={row.scoreDisplay.tierInfo}
-                          locale={locale}
-                          showTierLabel={false}
-                        />
-                      ) : (
-                        <span className="font-mono font-semibold text-slate-400 tabular-nums">
-                          —
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-4">
-                      {row.status === 'in_progress' ? (
-                        <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          {isEn ? 'In progress' : 'Laufend'}
-                        </span>
-                      ) : row.passed ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                          <CheckCircle2
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                          {isEn ? 'Passed' : 'Bestanden'}
-                        </span>
-                      ) : (
-                        <span className="font-medium text-red-700">
-                          {isEn ? 'Not passed' : 'Nicht bestanden'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      {row.status === 'in_progress' ? (
-                        <Link
-                          href={`/attempt/${row.id}`}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full bg-slate-950 px-3.5 py-1 font-semibold text-white transition-colors hover:bg-[#CE1329]"
+              {groupedCategories.map((group) => {
+                const prog = progressByCategory[group.category];
+                const bestCat = bestScoreByCategory[group.category];
+                return (
+                  <tbody key={group.category} className="divide-y divide-slate-100">
+                    <tr className="bg-slate-50/90">
+                      <td colSpan={6} className="px-6 py-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold tracking-wide text-slate-900 uppercase">
+                              {trackLabel[group.category]}
+                            </span>
+                            <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600 shadow-2xs tabular-nums">
+                              {prog.label}
+                            </span>
+                          </div>
+                          {bestCat && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                              <Trophy
+                                className="h-3.5 w-3.5 text-amber-500"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {isEn ? 'Best score:' : 'Bestleistung:'}{' '}
+                                <strong className="font-mono text-slate-950">
+                                  {bestCat.points} / {bestCat.maxPoints}{' '}
+                                  {isEn ? 'pts' : 'Pkt.'}
+                                </strong>
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                    {group.items.map((row) => {
+                      const rowNumLabel =
+                        row.examOrder !== Number.MAX_SAFE_INTEGER
+                          ? String(row.examOrder).padStart(2, '0')
+                          : '—';
+                      return (
+                        <tr
+                          key={`${row.examId}:${row.id}`}
+                          className="transition-colors hover:bg-slate-50/70"
                         >
-                          {isEn ? 'Resume' : 'Fortsetzen'}
-                        </Link>
-                      ) : row.isLocalFullAttempt ? (
-                        <Link
-                          href={`/results/${row.id}`}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                        >
-                          {isEn ? 'Results' : 'Details'}
-                        </Link>
-                      ) : (
-                        <span
-                          title={
-                            isEn
-                              ? 'Summary synced via Clerk (detailed answers live on the device where the test was taken)'
-                              : 'Ergebnis über Clerk synchronisiert (Detailantworten auf dem Prüfungsgerät)'
-                          }
-                          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500"
-                        >
-                          <Cloud className="h-3 w-3" aria-hidden="true" />
-                          {isEn ? 'Synced' : 'Synchronisiert'}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2.5">
+                              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+                                {rowNumLabel}
+                              </span>
+                              <div>
+                                <div className="font-semibold text-slate-950">
+                                  {row.examTitle}
+                                </div>
+                                <div className="mt-0.5 text-[11px] font-medium text-slate-500">
+                                  {row.attemptCount > 1
+                                    ? isEn
+                                      ? `Best of ${row.attemptCount} attempts`
+                                      : `Bestleistung aus ${row.attemptCount} Versuchen`
+                                    : isEn
+                                      ? 'Best result'
+                                      : 'Bestes Ergebnis'}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-5 py-4 text-slate-500">
+                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                              {trackLabel[row.category]}
+                            </span>
+                          </td>
+                          <td
+                            className="px-5 py-4 text-slate-500 tabular-nums"
+                            suppressHydrationWarning
+                          >
+                            {new Date(row.dateIso).toLocaleDateString(
+                              isEn ? 'en-GB' : 'de-DE',
+                              {
+                                dateStyle: 'medium',
+                                timeZone: 'Europe/Berlin',
+                              }
+                            )}
+                          </td>
+                          <td className="px-5 py-4">
+                            <ScoreMarksBadge
+                              points={row.scoreDisplay.points}
+                              maxPoints={row.scoreDisplay.maxPoints}
+                              tierInfo={row.scoreDisplay.tierInfo}
+                              locale={locale}
+                              showTierLabel={false}
+                            />
+                          </td>
+                          <td className="px-5 py-4">
+                            {row.passed ? (
+                              <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                                <CheckCircle2
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                {isEn ? 'Passed' : 'Bestanden'}
+                              </span>
+                            ) : (
+                              <span className="font-medium text-red-700">
+                                {isEn ? 'Not passed' : 'Nicht bestanden'}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                              {!row.isLocalFullAttempt && (
+                                <span
+                                  title={
+                                    isEn
+                                      ? 'Synced via Clerk'
+                                      : 'Über Clerk synchronisiert'
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500"
+                                >
+                                  <Cloud className="h-3 w-3" aria-hidden="true" />
+                                  {isEn ? 'Synced' : 'Sync'}
+                                </span>
+                              )}
+                              <Link
+                                href={`/results/${row.id}`}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                              >
+                                {isEn ? 'Review & Answers' : 'Lösungen'}
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                );
+              })}
             </table>
           </div>
         )}

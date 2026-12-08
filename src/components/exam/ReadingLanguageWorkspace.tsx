@@ -605,8 +605,12 @@ export function ReadingLanguageWorkspace({
             <div className="flex min-h-0 flex-col items-center">
               <div className="flex min-h-0 w-full flex-1 flex-col justify-between overflow-y-auto rounded-[8px] border border-[#C0C6D0] bg-[#F5F6F8] px-4 py-3 shadow-[0_3px_8px_rgba(0,0,0,0.16)]">
                 {content.sb2.wordBank.map((w) => {
+                  const targetSb2Gap =
+                    activeItem >= 31 && activeItem <= 40
+                      ? activeItem
+                      : (content.sb2.items[0]?.itemNumber ?? 31);
                   const isUsed = usedSb2Ids.has(w.id);
-                  const isCurrent = answers[String(activeItem)] === w.id;
+                  const isCurrent = answers[String(targetSb2Gap)] === w.id;
                   return (
                     <div
                       key={w.id}
@@ -621,7 +625,10 @@ export function ReadingLanguageWorkspace({
                         onDragStart={(e) => {
                           e.dataTransfer.setData('text/telc-sb2-word', w.id);
                         }}
-                        onClick={() => onSelectAnswer(activeItem, w.id)}
+                        onClick={() => {
+                          onSelectItem(targetSb2Gap);
+                          onSelectAnswer(targetSb2Gap, w.id);
+                        }}
                         className={`flex-1 cursor-grab rounded-[4px] border px-3 py-1 text-left text-[12.5px] font-semibold uppercase tracking-wide transition-colors active:cursor-grabbing shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] ${
                           isCurrent
                             ? 'border-[#1B3B71] bg-[#A5ABF4] font-bold text-[#0F172A] ring-1 ring-[#1B3B71]'
@@ -629,7 +636,11 @@ export function ReadingLanguageWorkspace({
                               ? 'border-[#B4B9EA] bg-[#D8DAF7] text-[#6E748C]'
                               : 'border-[#7D84DA] bg-[#B4B7F5] text-[#0F172A] hover:bg-[#A6AAF5]'
                         }`}
-                        title="In eine Lücke links ziehen oder Lücke anklicken und Wort wählen"
+                        title={
+                          isUsed && !isCurrent
+                            ? 'Bereits in anderer Lücke genutzt – Klick oder Ziehen verschiebt diese Option in die aktuelle Lücke'
+                            : 'In eine Lücke links ziehen oder Lücke anklicken und Wort wählen'
+                        }
                       >
                         {w.word}
                       </button>
