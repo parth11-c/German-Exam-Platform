@@ -479,7 +479,9 @@ export function computeTelcB1Score(
         ? sprachbausteinePoints
         : category === 'listening'
           ? hoerverstehenPoints
-          : fullWrittenTotal;
+          : category === 'writing'
+            ? schriftlicherAusdruckPoints
+            : fullWrittenTotal;
 
   const focusMaxPoints = spec.maxPoints;
   const focusPassThreshold = spec.passThreshold;
@@ -597,6 +599,14 @@ export function computeTelcB1Score(
       pointsEarned: hv3Points,
       maxPoints: 25,
     },
+    {
+      id: 'sa',
+      label: 'Schriftlicher Ausdruck (Brief / E-Mail)',
+      correctCount: writingAnalysis.estimatedLeitpunkteHits,
+      totalItems: content.sa.leitpunkte.length,
+      pointsEarned: schriftlicherAusdruckPoints,
+      maxPoints: 45,
+    },
   ];
 
   const sections = isStandalone
@@ -608,7 +618,10 @@ export function computeTelcB1Score(
     leseverstehenPoints,
     sprachbausteinePoints,
     hoerverstehenPoints,
-    schriftlicherAusdruckPoints: isStandalone ? 0 : schriftlicherAusdruckPoints,
+    schriftlicherAusdruckPoints:
+      category === 'mock' || category === 'writing'
+        ? schriftlicherAusdruckPoints
+        : 0,
     writtenTotalPoints,
     focusTotalPoints,
     focusMaxPoints,

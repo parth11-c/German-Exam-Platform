@@ -87,12 +87,16 @@ export function ResultsReviewClient({
     listening: isEn
       ? 'telc Deutsch B1 · Listening Test Review'
       : 'telc Deutsch B1 · Hörverstehen-Test Auswertung',
+    writing: isEn
+      ? 'telc Deutsch B1 · Writing Test Review'
+      : 'telc Deutsch B1 · Schreiben-Test Auswertung',
   };
   const focusSummaryLabel: Record<ExamCategory, string> = {
     mock: isEn ? 'Written Total' : 'Schriftlich gesamt',
     lesen: isEn ? 'Reading Total' : 'Leseverstehen gesamt',
     grammar: isEn ? 'Grammar Total' : 'Sprachbausteine gesamt',
     listening: isEn ? 'Listening Total' : 'Hörverstehen gesamt',
+    writing: isEn ? 'Writing Score' : 'Schriftlicher Ausdruck',
   };
 
   const [activeTab, setActiveTab] = useState<ReviewTab>('all');
@@ -125,7 +129,7 @@ export function ResultsReviewClient({
   const hasLv = category === 'mock' || category === 'lesen';
   const hasSb = category === 'mock' || category === 'grammar';
   const hasHv = category === 'mock' || category === 'listening';
-  const hasSa = category === 'mock';
+  const hasSa = category === 'mock' || category === 'writing';
 
   const saveEvaluation = () => {
     setSavingEval(true);
@@ -158,9 +162,14 @@ export function ResultsReviewClient({
   const tabs: Array<{ id: ReviewTab; label: string }> = [
     {
       id: 'all',
-      label: isEn
-        ? 'Complete Test & Answers'
-        : 'Kompletter Test & Lösungen',
+      label:
+        category === 'writing'
+          ? isEn
+            ? 'Letter & Explanations'
+            : 'E-Mail & Auswertung'
+          : isEn
+            ? 'Complete Test & Answers'
+            : 'Kompletter Test & Lösungen',
     },
     ...(hasLv
       ? [{ id: 'lv' as const, label: 'Leseverstehen (1–20)' }]
@@ -171,18 +180,23 @@ export function ResultsReviewClient({
     ...(hasHv
       ? [{ id: 'hv' as const, label: 'Hörverstehen (41–60)' }]
       : []),
-    ...(hasSa
+    ...(!isStandalone && hasSa
       ? [{ id: 'sa' as const, label: 'Schriftlicher Ausdruck' }]
       : []),
     {
       id: 'overview',
-      label: isStandalone
-        ? isEn
-          ? 'Score Breakdown'
-          : 'Teilpunktzahlen'
-        : isEn
-          ? 'Score Table & Grading'
-          : 'Punkte & Bewertung',
+      label:
+        category === 'writing'
+          ? isEn
+            ? 'Rubric Grading & Breakdown'
+            : 'Bewertungsraster & Punkte'
+          : isStandalone
+            ? isEn
+              ? 'Score Breakdown'
+              : 'Teilpunktzahlen'
+            : isEn
+              ? 'Score Table & Grading'
+              : 'Punkte & Bewertung',
     },
   ];
 
@@ -360,7 +374,11 @@ export function ResultsReviewClient({
                   </div>
                   <div className="mt-0.5 text-[11px] font-medium text-slate-500">
                     {sec.correctCount} / {sec.totalItems}{' '}
-                    {isEn ? 'correct' : 'richtig'}
+                    {sec.id === 'sa'
+                      ? 'Leitpunkte'
+                      : isEn
+                        ? 'correct'
+                        : 'richtig'}
                   </div>
                 </div>
               ))}
@@ -639,8 +657,8 @@ export function ResultsReviewClient({
               </table>
             </section>
 
-            {/* Interactive telc B1 Writing Rubric + Oral Score (Full Mock only) */}
-            {!isStandalone ? (
+            {/* Interactive telc B1 Writing Rubric + (Mock-only) Oral Calculator */}
+            {hasSa ? (
               <section className="studio-card space-y-5 rounded-3xl p-5 sm:p-6">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
@@ -704,105 +722,128 @@ export function ResultsReviewClient({
                   ))}
                 </div>
 
-                {/* Oral Score Calculator */}
-                <div className="border-t border-slate-200 pt-4">
-                  <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-900">
-                    <input
-                      type="checkbox"
-                      checked={includeOral}
-                      onChange={(e) => setIncludeOral(e.target.checked)}
-                      className="h-4 w-4 accent-[#C8102E]"
-                    />
-                    <span>
-                      {isEn
-                        ? 'Include Oral Exam (75 pts) in final grade'
-                        : 'Mündliche Prüfung (75 Pkt.) für Gesamtnote einbeziehen'}
-                    </span>
-                  </label>
+                {/* Oral Score Calculator (Full Mock only) */}
+                {!isStandalone && (
+                  <div className="border-t border-slate-200 pt-4">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-900">
+                      <input
+                        type="checkbox"
+                        checked={includeOral}
+                        onChange={(e) => setIncludeOral(e.target.checked)}
+                        className="h-4 w-4 accent-[#C8102E]"
+                      />
+                      <span>
+                        {isEn
+                          ? 'Include Oral Exam (75 pts) in final grade'
+                          : 'Mündliche Prüfung (75 Pkt.) für Gesamtnote einbeziehen'}
+                      </span>
+                    </label>
 
-                  {includeOral && (
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      <div>
-                        <label
-                          htmlFor="oral-1"
-                          className="mb-1 block text-xs font-semibold text-slate-600"
-                        >
-                          Teil 1 (max. 15)
-                        </label>
-                        <input
-                          id="oral-1"
-                          type="number"
-                          min={0}
-                          max={15}
-                          step={0.5}
-                          value={oral.teil1}
-                          onChange={(e) =>
-                            setOral((p) => ({
-                              ...p,
-                              teil1: Math.min(
-                                15,
-                                Math.max(0, Number(e.target.value))
-                              ),
-                            }))
-                          }
-                          className="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-sm"
-                        />
+                    {includeOral && (
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <div>
+                          <label
+                            htmlFor="oral-1"
+                            className="mb-1 block text-xs font-semibold text-slate-600"
+                          >
+                            Teil 1 (max. 15)
+                          </label>
+                          <input
+                            id="oral-1"
+                            type="number"
+                            min={0}
+                            max={15}
+                            step={0.5}
+                            value={oral.teil1}
+                            onChange={(e) =>
+                              setOral((p) => ({
+                                ...p,
+                                teil1: Math.min(
+                                  15,
+                                  Math.max(0, Number(e.target.value))
+                                ),
+                              }))
+                            }
+                            className="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="oral-2"
+                            className="mb-1 block text-xs font-semibold text-slate-600"
+                          >
+                            Teil 2 (max. 30)
+                          </label>
+                          <input
+                            id="oral-2"
+                            type="number"
+                            min={0}
+                            max={30}
+                            step={0.5}
+                            value={oral.teil2}
+                            onChange={(e) =>
+                              setOral((p) => ({
+                                ...p,
+                                teil2: Math.min(
+                                  30,
+                                  Math.max(0, Number(e.target.value))
+                                ),
+                              }))
+                            }
+                            className="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="oral-3"
+                            className="mb-1 block text-xs font-semibold text-slate-600"
+                          >
+                            Teil 3 (max. 30)
+                          </label>
+                          <input
+                            id="oral-3"
+                            type="number"
+                            min={0}
+                            max={30}
+                            step={0.5}
+                            value={oral.teil3}
+                            onChange={(e) =>
+                              setOral((p) => ({
+                                ...p,
+                                teil3: Math.min(
+                                  30,
+                                  Math.max(0, Number(e.target.value))
+                                ),
+                              }))
+                            }
+                            className="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-sm"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label
-                          htmlFor="oral-2"
-                          className="mb-1 block text-xs font-semibold text-slate-600"
-                        >
-                          Teil 2 (max. 30)
-                        </label>
-                        <input
-                          id="oral-2"
-                          type="number"
-                          min={0}
-                          max={30}
-                          step={0.5}
-                          value={oral.teil2}
-                          onChange={(e) =>
-                            setOral((p) => ({
-                              ...p,
-                              teil2: Math.min(
-                                30,
-                                Math.max(0, Number(e.target.value))
-                              ),
-                            }))
-                          }
-                          className="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="oral-3"
-                          className="mb-1 block text-xs font-semibold text-slate-600"
-                        >
-                          Teil 3 (max. 30)
-                        </label>
-                        <input
-                          id="oral-3"
-                          type="number"
-                          min={0}
-                          max={30}
-                          step={0.5}
-                          value={oral.teil3}
-                          onChange={(e) =>
-                            setOral((p) => ({
-                              ...p,
-                              teil3: Math.min(
-                                30,
-                                Math.max(0, Number(e.target.value))
-                              ),
-                            }))
-                          }
-                          className="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono text-sm"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
+
+                {category === 'writing' && (
+                  <div className="flex flex-wrap gap-2.5 border-t border-slate-200 pt-4">
+                    <Link
+                      href="/telc/writing"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                    >
+                      {isEn
+                        ? 'More Writing tests'
+                        : 'Weitere Schreiben-Tests'}
+                    </Link>
+                    <Link
+                      href="/telc/mock"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                    >
+                      {isEn
+                        ? 'Open Full Mock Tests (225 pts)'
+                        : 'Zum kompletten Modelltest (225 Pkt.)'}
+                    </Link>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <span className="text-xs font-semibold text-emerald-700">

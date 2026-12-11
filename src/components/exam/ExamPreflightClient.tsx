@@ -150,9 +150,13 @@ export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
                       ? isEn
                         ? 'Grammar (SB 1 & 2)'
                         : 'Grammatik (SB 1 & 2)'
-                      : isEn
-                        ? 'Listening (Part 1–3)'
-                        : 'Hörverstehen (Teil 1–3)'}
+                      : category === 'writing'
+                        ? isEn
+                          ? 'Writing (Letter / Email)'
+                          : 'Schriftlicher Ausdruck'
+                        : isEn
+                          ? 'Listening (Part 1–3)'
+                          : 'Hörverstehen (Teil 1–3)'}
               </span>
               <h1 className="studio-heading mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-slate-950">
                 {exam.title.replace(/^telc Deutsch B1\s*·\s*/i, '')}
@@ -169,6 +173,39 @@ export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
               </div>
             </div>
           </div>
+
+          {category === 'writing' && (
+            <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                <div className="font-semibold text-slate-950">
+                  {isEn ? 'Task Format' : 'Aufgabentyp'}
+                </div>
+                <div className="mt-0.5 text-slate-500">
+                  {isEn
+                    ? `Reply to ${exam.content.sa.senderName} · ${exam.content.sa.leitpunkte.length} points`
+                    : `Antwort an ${exam.content.sa.senderName} · ${exam.content.sa.leitpunkte.length} Leitpunkte`}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                <div className="font-semibold text-slate-950">
+                  {isEn ? 'Target Length' : 'Empfohlene Länge'}
+                </div>
+                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                  {exam.content.sa.targetWordsMin}–
+                  {exam.content.sa.targetWordsMax}{' '}
+                  {isEn ? 'words' : 'Wörter'}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                <div className="font-semibold text-slate-950">
+                  {isEn ? 'Scoring Criteria' : 'Bewertung'}
+                </div>
+                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                  30 min · 45 pts (≥ 27)
+                </div>
+              </div>
+            </div>
+          )}
 
           {category === 'mock' && (
             <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
@@ -303,9 +340,17 @@ export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
                   <span>{isEn ? 'Practice Mode' : 'Übungsmodus'}</span>
                 </div>
                 <p className="mt-1.5 text-xs text-slate-500">
-                  {isEn
-                    ? 'Relaxed navigation with unlimited audio replays.'
-                    : 'Freie Navigation und unbegrenzte Audiowiederholung.'}
+                  {spec.requiresAudioCheck
+                    ? isEn
+                      ? 'Relaxed navigation with unlimited audio replays.'
+                      : 'Freie Navigation und unbegrenzte Audiowiederholung.'
+                    : category === 'writing'
+                      ? isEn
+                        ? 'Draft freely at your own pace; evaluate against official B1 rubric & sample email afterwards.'
+                        : 'Schreiben ohne Zeitdruck; anschließend Auswertung nach B1-Kriterien & Musterlösung.'
+                      : isEn
+                        ? 'Relaxed navigation with instant post-test explanations.'
+                        : 'Freie Navigation mit vollständigen Erklärungen nach Abgabe.'}
                 </p>
               </button>
             </div>

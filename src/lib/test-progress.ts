@@ -1,5 +1,46 @@
 import type { AttemptRecord, ExamCategory, ExamSummary } from '@/types/exam';
-import type { CompactSyncedMark } from './clerk-marks-sync';
+import type { VocabAttemptRecord, VocabTestDefinition } from '@/types/vocab';
+import type {
+  CompactSyncedMark,
+  CompactSyncedVocabMark,
+} from './clerk-marks-sync';
+
+export interface VocabTestProgress {
+  completed: number;
+  total: number;
+  percentage: number;
+  label: string;
+}
+
+export function computeVocabProgress(
+  tests: VocabTestDefinition[],
+  attempts: VocabAttemptRecord[],
+  syncedVocabMarks: Record<string, CompactSyncedVocabMark>
+): VocabTestProgress {
+  const submittedIds = new Set<string>();
+  for (const att of attempts) {
+    if (att.status === 'submitted') {
+      submittedIds.add(att.testId);
+    }
+  }
+
+  let completed = 0;
+  for (const test of tests) {
+    if (submittedIds.has(test.id) || Boolean(syncedVocabMarks[test.id])) {
+      completed += 1;
+    }
+  }
+
+  const total = tests.length;
+  const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  return {
+    completed,
+    total,
+    percentage,
+    label: `${completed}/${total}`,
+  };
+}
 
 export interface CategoryTestProgress {
   category: ExamCategory;
@@ -62,5 +103,6 @@ export function computeAllCategoryProgress(
     lesen: computeCategoryProgress(exams, attempts, syncedMarks, 'lesen'),
     grammar: computeCategoryProgress(exams, attempts, syncedMarks, 'grammar'),
     listening: computeCategoryProgress(exams, attempts, syncedMarks, 'listening'),
+    writing: computeCategoryProgress(exams, attempts, syncedMarks, 'writing'),
   };
 }

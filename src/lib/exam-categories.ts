@@ -88,10 +88,32 @@ export const EXAM_CATEGORY_SPECS: Record<ExamCategory, ExamCategorySpec> = {
     totalMinutes: 30,
     requiresAudioCheck: true,
   },
+  writing: {
+    id: 'writing',
+    modules: ['writing'],
+    parts: ['sa'],
+    initialModule: 'writing',
+    initialPart: 'sa',
+    initialItem: 0,
+    timers: {
+      reading_language: 0,
+      listening: 0,
+      writing: 30 * 60,
+    },
+    maxPoints: 45,
+    passThreshold: 27,
+    totalMinutes: 30,
+    requiresAudioCheck: false,
+  },
 };
 
 export function normalizeExamCategory(value: unknown): ExamCategory {
-  if (value === 'lesen' || value === 'grammar' || value === 'listening') {
+  if (
+    value === 'lesen' ||
+    value === 'grammar' ||
+    value === 'listening' ||
+    value === 'writing'
+  ) {
     return value;
   }
   return 'mock';

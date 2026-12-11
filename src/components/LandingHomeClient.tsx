@@ -4,29 +4,44 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useClerkAppUser } from '@/lib/clerk-user';
-import { readSyncedMarksFromClerk } from '@/lib/clerk-marks-sync';
+import {
+  readSyncedMarksFromClerk,
+  readSyncedVocabMarksFromClerk,
+} from '@/lib/clerk-marks-sync';
 import { useLocalExams } from '@/lib/local-exams';
 import { useLocalUserAttempts } from '@/lib/local-attempts';
 import { useIsHydrated } from '@/lib/local-store-utils';
-import { computeCategoryProgress } from '@/lib/test-progress';
+import {
+  computeCategoryProgress,
+  computeVocabProgress,
+} from '@/lib/test-progress';
+import { useLocalUserVocabAttempts } from '@/lib/vocab-attempts';
+import { VOCAB_TESTS } from '@/lib/vocab-bank';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 
 interface LandingHomeClientProps {
   telcExamCount: number;
+  vocabTestCount: number;
 }
 
 export function LandingHomeClient({
   telcExamCount,
+  vocabTestCount,
 }: LandingHomeClientProps) {
   const hydrated = useIsHydrated();
   const { isLoaded, user, clerkUser } = useClerkAppUser();
   const authReady = hydrated && isLoaded;
   const exams = useLocalExams(false);
   const attempts = useLocalUserAttempts(user?.id);
+  const vocabAttempts = useLocalUserVocabAttempts(user?.id);
   const syncedMarks = useMemo(
     () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
+    [clerkUser, user]
+  );
+  const syncedVocabMarks = useMemo(
+    () => (user ? readSyncedVocabMarksFromClerk(clerkUser) : {}),
     [clerkUser, user]
   );
   const mockProgress = useMemo(
@@ -38,6 +53,15 @@ export function LandingHomeClient({
         'mock'
       ),
     [attempts, exams, syncedMarks, user]
+  );
+  const vocabProgress = useMemo(
+    () =>
+      computeVocabProgress(
+        VOCAB_TESTS,
+        user ? vocabAttempts : [],
+        user ? syncedVocabMarks : {}
+      ),
+    [syncedVocabMarks, user, vocabAttempts]
   );
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
@@ -53,7 +77,7 @@ export function LandingHomeClient({
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase shadow-2xs">
             <span className="h-1.5 w-1.5 rounded-full bg-slate-900" />
-            Zertifikat Deutsch · B1
+            {isEn ? 'German Certifications · A1–C2' : 'Deutschprüfungen · A1–C2'}
           </span>
 
           <h1 className="studio-heading mt-5 text-[clamp(1.9rem,1.4rem+2.2vw,2.75rem)] font-semibold tracking-[-0.03em] text-slate-950">
@@ -64,8 +88,8 @@ export function LandingHomeClient({
 
           <p className="studio-prose mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-slate-500 sm:text-base">
             {isEn
-              ? 'Focused preparation for official B1 certifications in a calm, distraction-free exam studio.'
-              : 'Gezielte Vorbereitung auf offizielle B1-Zertifikate in einer ruhigen, authentischen Prüfungsumgebung.'}
+              ? 'Focused preparation for official German certifications across levels A1–C2 in a calm, distraction-free exam studio.'
+              : 'Gezielte Vorbereitung auf offizielle Deutsch-Zertifikate (A1–C2) in einer ruhigen, authentischen Prüfungsumgebung.'}
           </p>
         </div>
 
@@ -84,12 +108,12 @@ export function LandingHomeClient({
               </div>
 
               <h2 className="studio-heading mt-6 text-2xl font-semibold tracking-[-0.02em] text-slate-950">
-                telc Deutsch B1
+                telc Deutsch
               </h2>
               <p className="studio-prose mt-2 text-sm leading-relaxed text-slate-500">
                 {isEn
-                  ? 'Full mock exams plus dedicated Lesen, Grammar, and Listening tests in the authentic digital interface.'
-                  : 'Komplette Modelltests sowie separate Übungstests für Lesen, Grammatik und Hörverstehen.'}
+                  ? 'Full mock exams plus dedicated Reading, Grammar, Listening, and Writing tests in the authentic digital interface.'
+                  : 'Komplette Modelltests sowie separate Übungstests für Lesen, Grammatik, Hören und Schreiben.'}
               </p>
             </div>
 
@@ -103,7 +127,7 @@ export function LandingHomeClient({
                 </span>
               ) : (
                 <span className="font-mono text-xs text-slate-400">
-                  {telcExamCount} {isEn ? 'Full Mocks · 3 Skills' : 'Modelltests · 3 Module'}
+                  {telcExamCount} {isEn ? 'Full Mocks · 4 Skills' : 'Modelltests · 4 Module'}
                 </span>
               )}
               <Link
@@ -133,7 +157,7 @@ export function LandingHomeClient({
               </div>
 
               <h2 className="studio-heading mt-6 text-2xl font-semibold tracking-[-0.02em] text-slate-950">
-                Goethe-Zertifikat B1
+                Goethe-Zertifikat
               </h2>
               <p className="studio-prose mt-2 text-sm leading-relaxed text-slate-500">
                 {isEn
@@ -158,6 +182,30 @@ export function LandingHomeClient({
               </Link>
             </footer>
           </article>
+        </div>
+
+        {/* Highlighted Vocab Quick-Access Line */}
+        <div className="mt-8 flex justify-center">
+          <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 rounded-2xl border border-slate-900/[0.08] bg-white px-5 py-2.5 text-center text-sm text-slate-600 shadow-2xs sm:rounded-full">
+            <span>{isEn ? 'Having problems in' : 'Probleme im'}</span>
+            <Link
+              href="/vocab"
+              className="inline-flex items-center gap-1 rounded-md bg-amber-200/90 px-2.5 py-0.5 font-semibold text-slate-950 underline decoration-amber-600/75 decoration-2 underline-offset-4 ring-1 ring-amber-400/50 transition-all hover:-translate-y-0.5 hover:bg-amber-300 hover:shadow-xs"
+            >
+              <span>{isEn ? 'vocab' : 'Wortschatz'}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            <span className="text-slate-500">
+              {isEn
+                ? '? Practise tricky English meanings, verbs + prepositions & multiple meanings.'
+                : '? Übe Problemwörter, Verben mit Präpositionen & Mehrdeutigkeiten.'}
+            </span>
+            <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+              {authReady && user
+                ? `${vocabProgress.label}`
+                : `${vocabTestCount} Tests`}
+            </span>
+          </p>
         </div>
       </main>
 

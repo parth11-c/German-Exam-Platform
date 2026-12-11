@@ -30,6 +30,7 @@ const CATEGORY_LABELS: Record<ExamCategory, string> = {
   lesen: 'Lesen (LV 1–3)',
   grammar: 'Grammar (SB 1–2)',
   listening: 'Listening (HV 1–3)',
+  writing: 'Writing (SA)',
 };
 
 interface AdminStudioClientProps {
@@ -303,7 +304,9 @@ export function AdminStudioClient({
           </button>
 
           <div className="flex flex-wrap gap-1.5">
-            {(['mock', 'lesen', 'grammar', 'listening', 'all'] as const).map(
+            {(
+              ['mock', 'lesen', 'grammar', 'listening', 'writing', 'all'] as const
+            ).map(
               (cat) => (
                 <button
                   key={cat}

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -11,6 +11,11 @@ import {
   PenLine,
 } from 'lucide-react';
 import { useClerkAppUser } from '@/lib/clerk-user';
+import {
+  CefrLevelSelect,
+  getCefrLevelMeta,
+  type CefrLevel,
+} from './CefrLevelSelect';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
@@ -19,6 +24,8 @@ export function GoetheOverviewClient() {
   const { user } = useClerkAppUser();
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
+  const [selectedLevel, setSelectedLevel] = useState<CefrLevel>('B1');
+  const levelMeta = getCefrLevelMeta(selectedLevel);
 
   const modules = isEn
     ? [
@@ -88,17 +95,22 @@ export function GoetheOverviewClient() {
               Goethe
             </span>
             <h1 className="studio-heading text-[clamp(1.65rem,1.3rem+1.4vw,2.15rem)] font-semibold tracking-[-0.025em] text-slate-950">
-              Goethe-Zertifikat B1
+              Goethe-Zertifikat {selectedLevel}
             </h1>
+            <CefrLevelSelect
+              id="goethe-level-select"
+              value={selectedLevel}
+              onChange={setSelectedLevel}
+              availableLevels={[]}
+              isEn={isEn}
+            />
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
               {isEn ? 'Coming Soon' : 'In Vorbereitung'}
             </span>
           </div>
           <p className="studio-prose mt-2 text-sm text-slate-500">
-            {isEn
-              ? 'Four independent modules · Pass mark 60 / 100 points per module.'
-              : 'Vier einzeln ablegbare Module · Bestehensgrenze je Modul 60 / 100 Punkte.'}
+            {isEn ? levelMeta.goetheSubtitleEn : levelMeta.goetheSubtitleDe}
           </p>
         </div>
 

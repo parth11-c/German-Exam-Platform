@@ -8,7 +8,8 @@ function parseExamCategory(raw: string): ExamCategory | null {
     raw === 'mock' ||
     raw === 'lesen' ||
     raw === 'grammar' ||
-    raw === 'listening'
+    raw === 'listening' ||
+    raw === 'writing'
   ) {
     return raw;
   }
@@ -21,6 +22,7 @@ export function generateStaticParams() {
     { track: 'lesen' },
     { track: 'grammar' },
     { track: 'listening' },
+    { track: 'writing' },
   ];
 }
 

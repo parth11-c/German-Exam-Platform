@@ -22,7 +22,9 @@ export function AuthGateNotice() {
 
   const redirectPath = getPathnameFromRedirect(searchParams.get('redirect_url'));
   const isExamRedirect =
-    redirectPath.startsWith('/exam/') || redirectPath.startsWith('/attempt/');
+    redirectPath.startsWith('/exam/') ||
+    redirectPath.startsWith('/attempt/') ||
+    redirectPath.startsWith('/vocab/');
 
   if (!isExamRedirect) return null;
 

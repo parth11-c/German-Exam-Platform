@@ -9,11 +9,22 @@ import { useClerkAppUser } from '@/lib/clerk-user';
 import {
   getDisplayScoreFromSyncedMark,
   readSyncedMarksFromClerk,
+  readSyncedVocabMarksFromClerk,
 } from '@/lib/clerk-marks-sync';
 import { getLocalExamById, useLocalExams } from '@/lib/local-exams';
 import { useLocalUserAttempts } from '@/lib/local-attempts';
 import { useIsHydrated } from '@/lib/local-store-utils';
-import { computeAllCategoryProgress } from '@/lib/test-progress';
+import {
+  computeAllCategoryProgress,
+  computeVocabProgress,
+} from '@/lib/test-progress';
+import {
+  getBestSubmittedVocabAttemptForTest,
+  getVocabAttemptDisplayScore,
+  getVocabAttemptTimestamp,
+  useLocalUserVocabAttempts,
+} from '@/lib/vocab-attempts';
+import { getVocabTestById, VOCAB_TESTS } from '@/lib/vocab-bank';
 import {
   extractExamOrderNumber,
   getAttemptDisplayScore,
@@ -22,17 +33,22 @@ import {
   isBetterScoreCandidate,
   type AttemptScoreDisplay,
 } from '@/lib/scoring';
+import type { VocabAttemptRecord } from '@/types/vocab';
 import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 import { TestProgressBar } from './TestProgressBar';
 
-const CATEGORY_ORDER: ExamCategory[] = [
+type HistoryCategory = ExamCategory | 'vocab';
+
+const CATEGORY_ORDER: HistoryCategory[] = [
   'mock',
   'lesen',
   'grammar',
   'listening',
+  'writing',
+  'vocab',
 ];
 
 interface HistoryRowItem {
@@ -40,7 +56,8 @@ interface HistoryRowItem {
   examId: string;
   examOrder: number;
   examTitle: string;
-  category: ExamCategory;
+  category: HistoryCategory;
+  resultsHref: string;
   dateIso: string;
   status: 'submitted';
   scoreDisplay: AttemptScoreDisplay;
@@ -55,20 +72,32 @@ export function HistoryClient() {
   const { isLoaded, user, clerkUser } = useClerkAppUser();
   const exams = useLocalExams(false);
   const attempts = useLocalUserAttempts(user?.id);
+  const vocabAttempts = useLocalUserVocabAttempts(user?.id);
   const syncedMarks = useMemo(
     () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
     [clerkUser, user]
   );
-  const progressByCategory = useMemo(
-    () =>
-      computeAllCategoryProgress(
-        exams,
-        user ? attempts : [],
-        user ? syncedMarks : {}
-      ),
-    [attempts, exams, syncedMarks, user]
+  const syncedVocabMarks = useMemo(
+    () => (user ? readSyncedVocabMarksFromClerk(clerkUser) : {}),
+    [clerkUser, user]
   );
-  const [filter, setFilter] = useState<'all' | ExamCategory>('all');
+  const progressByCategory = useMemo(() => {
+    const telcProg = computeAllCategoryProgress(
+      exams,
+      user ? attempts : [],
+      user ? syncedMarks : {}
+    );
+    const vocabProg = computeVocabProgress(
+      VOCAB_TESTS,
+      user ? vocabAttempts : [],
+      user ? syncedVocabMarks : {}
+    );
+    return {
+      ...telcProg,
+      vocab: vocabProg,
+    };
+  }, [attempts, exams, syncedMarks, syncedVocabMarks, user, vocabAttempts]);
+  const [filter, setFilter] = useState<'all' | HistoryCategory>('all');
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
@@ -163,6 +192,88 @@ export function HistoryClient() {
           examOrder,
           examTitle,
           category,
+          resultsHref: `/results/${chosenId}`,
+          dateIso: chosenDateIso,
+          status: 'submitted',
+          scoreDisplay: chosenScore,
+          passed: chosenScore.points >= chosenScore.passThreshold,
+          isLocalFullAttempt: chosenIsLocal,
+          attemptCount: Math.max(1, distinctIds.size),
+        });
+      }
+    }
+
+    // Merge Vocabulary & Verbs test attempts + Clerk synced marks
+    const localByVocab = new Map<string, VocabAttemptRecord[]>();
+    for (const vAtt of vocabAttempts) {
+      const bucket = localByVocab.get(vAtt.testId) ?? [];
+      bucket.push(vAtt);
+      localByVocab.set(vAtt.testId, bucket);
+    }
+    const allVocabIds = new Set<string>([
+      ...localByVocab.keys(),
+      ...Object.keys(syncedVocabMarks),
+    ]);
+
+    for (const testId of allVocabIds) {
+      const testMeta = getVocabTestById(testId);
+      const testAttempts = localByVocab.get(testId) ?? [];
+      const submittedVocab = testAttempts.filter(
+        (a) => a.status === 'submitted' && a.scorePoints !== null
+      );
+      const syncedVocab = syncedVocabMarks[testId];
+      const bestLocalVocab = getBestSubmittedVocabAttemptForTest(
+        submittedVocab,
+        testId
+      );
+      const bestLocalDisplay = bestLocalVocab
+        ? getVocabAttemptDisplayScore(bestLocalVocab)
+        : null;
+      const bestLocalTs = bestLocalVocab
+        ? getVocabAttemptTimestamp(bestLocalVocab)
+        : -1;
+      const syncedDisplay = syncedVocab
+        ? getDisplayScoreFromSyncedMark(syncedVocab)
+        : null;
+      const syncedTs = syncedVocab ? Date.parse(syncedVocab.s) || 0 : -1;
+
+      if (bestLocalDisplay || syncedDisplay) {
+        const useLocal =
+          Boolean(bestLocalVocab && bestLocalDisplay) &&
+          (!syncedVocab ||
+            bestLocalVocab!.id === syncedVocab.a ||
+            isBetterScoreCandidate(
+              bestLocalDisplay!.points,
+              bestLocalTs,
+              syncedVocab.p,
+              syncedTs
+            ));
+
+        const chosenId = useLocal ? bestLocalVocab!.id : syncedVocab!.a;
+        const chosenScore = useLocal ? bestLocalDisplay! : syncedDisplay!;
+        const chosenDateIso = useLocal
+          ? bestLocalVocab!.submittedAt ?? bestLocalVocab!.startedAt
+          : syncedVocab!.s;
+        const distinctIds = new Set(submittedVocab.map((a) => a.id));
+        if (syncedVocab) distinctIds.add(syncedVocab.a);
+        const chosenIsLocal =
+          useLocal || submittedVocab.some((a) => a.id === chosenId);
+
+        const title = testMeta
+          ? isEn
+            ? testMeta.titleEn
+            : testMeta.titleDe
+          : testAttempts[0]?.testTitleDe ?? testId;
+        const order =
+          testMeta?.orderNumber ?? extractExamOrderNumber(title, testId);
+
+        list.push({
+          id: chosenId,
+          examId: testId,
+          examOrder: order,
+          examTitle: title,
+          category: 'vocab',
+          resultsHref: `/vocab/results/${chosenId}`,
           dateIso: chosenDateIso,
           status: 'submitted',
           scoreDisplay: chosenScore,
@@ -180,10 +291,10 @@ export function HistoryClient() {
       if (a.examOrder !== b.examOrder) return a.examOrder - b.examOrder;
       return a.examTitle.localeCompare(b.examTitle, 'de');
     });
-  }, [attempts, clerkUser, user]);
+  }, [attempts, clerkUser, isEn, syncedVocabMarks, user, vocabAttempts]);
 
   const bestScoreByCategory = useMemo(() => {
-    const best: Partial<Record<ExamCategory, AttemptScoreDisplay>> = {};
+    const best: Partial<Record<HistoryCategory, AttemptScoreDisplay>> = {};
     for (const row of rows) {
       if (row.status !== 'submitted' || !row.scoreDisplay) continue;
       const cur = best[row.category];
@@ -211,11 +322,13 @@ export function HistoryClient() {
     items: filteredRows.filter((r) => r.category === cat),
   })).filter((group) => group.items.length > 0);
 
-  const trackLabel: Record<ExamCategory, string> = {
+  const trackLabel: Record<HistoryCategory, string> = {
     mock: 'Mock',
     lesen: 'Lesen',
     grammar: 'Grammar',
     listening: 'Listening',
+    writing: isEn ? 'Writing' : 'Schreiben',
+    vocab: isEn ? 'Vocabulary' : 'Wortschatz',
   };
 
   return (
@@ -246,27 +359,25 @@ export function HistoryClient() {
           </div>
 
           <div className="flex flex-wrap gap-1 rounded-full border border-slate-900/[0.06] bg-slate-100/70 p-1">
-            {(['all', 'mock', 'lesen', 'grammar', 'listening'] as const).map(
-              (key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setFilter(key)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    filter === key
-                      ? 'bg-white text-slate-950 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-950'
-                  }`}
-                >
-                  {key === 'all' ? (isEn ? 'All' : 'Alle') : trackLabel[key]}
-                </button>
-              )
-            )}
+            {(['all', ...CATEGORY_ORDER] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  filter === key
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-950'
+                }`}
+              >
+                {key === 'all' ? (isEn ? 'All' : 'Alle') : trackLabel[key]}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {(['mock', 'lesen', 'grammar', 'listening'] as const).map((cat) => {
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {CATEGORY_ORDER.map((cat) => {
             const prog = progressByCategory[cat];
             const bestInCat = bestScoreByCategory[cat];
             const isSelected = filter === cat;
@@ -482,7 +593,7 @@ export function HistoryClient() {
                                 </span>
                               )}
                               <Link
-                                href={`/results/${row.id}`}
+                                href={row.resultsHref}
                                 className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-semibold text-slate-700 transition-colors hover:bg-slate-50"
                               >
                                 {isEn ? 'Review & Answers' : 'Lösungen'}

@@ -21,9 +21,15 @@ export interface StructuredQuestionExplanation {
   topicBadge: string;
   sentenceWithUser?: string;
   sentenceWithCorrect?: string;
+  contextTranslationEn?: string;
   mistakeDetail: string | null;
   solutionDetail: string;
   grammarHint?: string;
+  meaningsBreakdown?: Array<{
+    meaningEn: string;
+    meaningDe: string;
+    exampleDe: string;
+  }>;
   optionBreakdown?: Array<{
     id: string;
     text: string;

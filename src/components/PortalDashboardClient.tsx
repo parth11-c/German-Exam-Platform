@@ -2,15 +2,17 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { SignInButton, SignUpButton } from '@clerk/nextjs';
+import { SignInButton } from '@clerk/nextjs';
 import {
   ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
   CheckCircle2,
+  Clock,
   Headphones,
   Lock,
+  Mail,
   PenLine,
   Search,
 } from 'lucide-react';
@@ -33,6 +35,12 @@ import {
   getBestSubmittedAttemptForExam,
   isBetterScoreCandidate,
 } from '@/lib/scoring';
+import {
+  CefrLevelSelect,
+  getCefrLevelMeta,
+  type CefrLevel,
+} from './CefrLevelSelect';
+import { LoginRequiredBanner } from './LoginRequiredBanner';
 import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
@@ -56,6 +64,8 @@ interface TrackMeta {
   descEn: string;
   iconBgClass: string;
 }
+
+const TELC_AVAILABLE_LEVELS: readonly CefrLevel[] = ['B1'];
 
 const TRACK_OPTIONS: TrackMeta[] = [
   {
@@ -106,6 +116,18 @@ const TRACK_OPTIONS: TrackMeta[] = [
     descEn: 'Listening comprehension Part 1–3 with direct audio.',
     iconBgClass: 'bg-emerald-50 text-emerald-700',
   },
+  {
+    id: 'writing',
+    shortLabelEn: 'Writing',
+    shortLabelDe: 'Schreiben',
+    titleDe: 'Writing Tests',
+    titleEn: 'Writing Tests',
+    ctaDe: 'Schreiben-Tests öffnen',
+    ctaEn: 'Open Writing Tests',
+    descDe: 'Schriftlicher Ausdruck: Brief oder E-Mail zu 4 Leitpunkten.',
+    descEn: 'Written expression: letter or email covering 4 bullet points.',
+    iconBgClass: 'bg-violet-50 text-violet-700',
+  },
 ];
 
 function formatCleanExamTitle(title: string): string {
@@ -128,66 +150,15 @@ function formatCleanExamSubtitle(
       ? 'Listening Part 1–3 · 20 items'
       : 'Hörverstehen Teil 1–3 · 20 Aussagen';
   }
+  if (category === 'writing') {
+    const scenario = cleaned
+      .replace(/^Schriftlicher Ausdruck\s*·\s*/i, '')
+      .trim();
+    return isEn
+      ? `Writing (Letter / Email) · ${scenario} · 45 pts`
+      : `Schriftlicher Ausdruck · ${scenario} · 45 Pkt.`;
+  }
   return cleaned;
-}
-
-function LoginRequiredBanner({
-  redirectUrl,
-  isEn,
-}: {
-  redirectUrl: string;
-  isEn: boolean;
-}) {
-  return (
-    <div
-      role="status"
-      className="studio-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border-amber-200/80 bg-amber-50/75 px-5 py-4"
-    >
-      <div className="flex items-center gap-3">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-          <Lock className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div>
-          <p className="text-xs font-semibold text-slate-950">
-            {isEn
-              ? 'Login required before starting a test'
-              : 'Anmeldung vor Testbeginn erforderlich'}
-          </p>
-          <p className="text-xs text-slate-600">
-            {isEn
-              ? 'Sign in or create an account to launch any exam and track your completed tests (e.g. 4/18).'
-              : 'Melden Sie sich an oder registrieren Sie sich, um eine Prüfung zu starten und absolvierte Tests (z. B. 4/18) zu verfolgen.'}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <SignInButton
-          mode="modal"
-          forceRedirectUrl={redirectUrl}
-          signUpForceRedirectUrl={redirectUrl}
-        >
-          <button
-            type="button"
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
-          >
-            {isEn ? 'Sign in' : 'Anmelden'}
-          </button>
-        </SignInButton>
-        <SignUpButton
-          mode="modal"
-          forceRedirectUrl={redirectUrl}
-          signInForceRedirectUrl={redirectUrl}
-        >
-          <button
-            type="button"
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329]"
-          >
-            {isEn ? 'Sign up' : 'Registrieren'}
-          </button>
-        </SignUpButton>
-      </div>
-    </div>
-  );
 }
 
 export function PortalDashboardClient({
@@ -221,14 +192,20 @@ export function PortalDashboardClient({
     progressByCategory.mock.completed +
     progressByCategory.lesen.completed +
     progressByCategory.grammar.completed +
-    progressByCategory.listening.completed;
+    progressByCategory.listening.completed +
+    progressByCategory.writing.completed;
   const totalAvailable =
     progressByCategory.mock.total +
     progressByCategory.lesen.total +
     progressByCategory.grammar.total +
-    progressByCategory.listening.total;
+    progressByCategory.listening.total +
+    progressByCategory.writing.total;
   const activeProgress = progressByCategory[activeTrack];
+  const [selectedLevel, setSelectedLevel] = useState<CefrLevel>('B1');
   const [query, setQuery] = useState('');
+
+  const selectedLevelMeta = getCefrLevelMeta(selectedLevel);
+  const isSelectedLevelReady = TELC_AVAILABLE_LEVELS.includes(selectedLevel);
 
   useEffect(() => {
     void exitFullscreenSafe();
@@ -275,22 +252,35 @@ export function PortalDashboardClient({
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isEn ? 'Home' : 'Start'}</span>
                 </Link>
-                <div className="mt-4 flex items-center gap-3">
+                <div className="mt-4 flex flex-wrap items-center gap-3">
                   <span className="inline-flex h-8 items-center justify-center rounded-lg bg-[#CE1329] px-2.5 text-xs font-extrabold tracking-tight text-white">
                     telc
                   </span>
                   <h1 className="studio-heading text-[clamp(1.65rem,1.3rem+1.4vw,2.15rem)] font-semibold tracking-[-0.025em] text-slate-950">
-                    telc Deutsch B1
+                    telc Deutsch {selectedLevel}
                   </h1>
+                  <CefrLevelSelect
+                    id="telc-level-select"
+                    value={selectedLevel}
+                    onChange={setSelectedLevel}
+                    availableLevels={TELC_AVAILABLE_LEVELS}
+                    isEn={isEn}
+                  />
+                  {!isSelectedLevelReady && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/15">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      {isEn ? 'Coming soon' : 'Demnächst'}
+                    </span>
+                  )}
                 </div>
                 <p className="studio-prose mt-2 text-sm text-slate-500">
                   {isEn
-                    ? 'Select a practice category to open its dedicated test directory.'
-                    : 'Wählen Sie eine Kategorie, um die zugehörige Testübersicht zu öffnen.'}
+                    ? selectedLevelMeta.telcSubtitleEn
+                    : selectedLevelMeta.telcSubtitleDe}
                 </p>
               </div>
 
-              {authReady && user && (
+              {isSelectedLevelReady && authReady && user && (
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-slate-800 shadow-2xs tabular-nums"
@@ -326,11 +316,102 @@ export function PortalDashboardClient({
               )}
             </div>
 
-            {authReady && !user && (
+            {isSelectedLevelReady && authReady && !user && (
               <LoginRequiredBanner redirectUrl="/telc" isEn={isEn} />
             )}
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {!isSelectedLevelReady ? (
+              <div className="space-y-6">
+                <div className="studio-card flex flex-wrap items-center justify-between gap-4 rounded-3xl border-amber-200/80 bg-amber-50/70 px-6 py-5">
+                  <div className="flex items-start gap-3.5">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+                      <Clock className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-950">
+                        telc Deutsch {selectedLevel} —{' '}
+                        {isEn ? 'Coming soon' : 'Demnächst verfügbar'}
+                      </h2>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                        {isEn
+                          ? `Mock exams, reading, grammar, listening, and writing modules for level ${selectedLevel} are currently in preparation.`
+                          : `Modelltests sowie die Module Lesen, Grammatik, Hören und Schreiben für das Niveau ${selectedLevel} werden derzeit vorbereitet.`}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLevel('B1')}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#CE1329]"
+                  >
+                    <span>
+                      {isEn
+                        ? 'Back to B1 (90 tests ready)'
+                        : 'Zu B1 wechseln (90 Tests verfügbar)'}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {TRACK_OPTIONS.map((opt) => {
+                    const IconComp =
+                      opt.id === 'mock'
+                        ? Award
+                        : opt.id === 'lesen'
+                          ? BookOpen
+                          : opt.id === 'grammar'
+                            ? PenLine
+                            : opt.id === 'writing'
+                              ? Mail
+                              : Headphones;
+
+                    return (
+                      <article
+                        key={opt.id}
+                        className={`studio-card flex flex-col justify-between rounded-3xl p-7 opacity-85 ${
+                          opt.id === 'mock' ? 'sm:col-span-2' : ''
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl ${opt.iconBgClass}`}
+                            >
+                              <IconComp className="h-5 w-5" aria-hidden="true" />
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/15">
+                              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                              {isEn ? 'Coming soon' : 'Demnächst'}
+                            </span>
+                          </div>
+
+                          <h3 className="studio-heading mt-6 text-xl font-semibold tracking-[-0.02em] text-slate-950">
+                            {selectedLevel} ·{' '}
+                            {isEn ? opt.titleEn : opt.titleDe}
+                          </h3>
+                          <p className="studio-prose mt-1.5 text-sm leading-relaxed text-slate-500">
+                            {isEn ? opt.descEn : opt.descDe}
+                          </p>
+                        </div>
+
+                        <footer className="mt-7 flex items-center justify-between border-t border-slate-100 pt-5">
+                          <span className="text-xs font-medium text-slate-400">
+                            {isEn
+                              ? 'Available soon'
+                              : 'In Vorbereitung'}
+                          </span>
+                          <span className="inline-flex min-h-9 items-center rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-400">
+                            {isEn ? 'Coming soon' : 'Demnächst'}
+                          </span>
+                        </footer>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               {TRACK_OPTIONS.map((opt) => {
                 const spec = getCategorySpec(opt.id);
                 const prog = progressByCategory[opt.id];
@@ -342,12 +423,16 @@ export function PortalDashboardClient({
                       ? BookOpen
                       : opt.id === 'grammar'
                         ? PenLine
-                        : Headphones;
+                        : opt.id === 'writing'
+                          ? Mail
+                          : Headphones;
 
                 return (
                   <article
                     key={opt.id}
-                    className="studio-card studio-card-interactive group flex flex-col justify-between rounded-3xl p-7"
+                    className={`studio-card studio-card-interactive group flex flex-col justify-between rounded-3xl p-7 ${
+                      opt.id === 'mock' ? 'sm:col-span-2' : ''
+                    }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
@@ -422,7 +507,8 @@ export function PortalDashboardClient({
                   </article>
                 );
               })}
-            </div>
+              </div>
+            )}
           </div>
         ) : (
           /* Clean Dedicated Test Directory on /telc/[track] */

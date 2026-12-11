@@ -663,9 +663,26 @@ const LISTENING_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => {
   };
 });
 
+const WRITING_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => {
+  const content = buildBlueprintContent(bp);
+  const persona = extractPersonaLabel(bp.title);
+  const scenarioTitle = content.sa.scenarioTitle;
+  return {
+    id: `exam-writing-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-deutsch-b1-writing-${bp.num}`,
+    title: `telc Deutsch B1 · Schreiben ${bp.num} ${persona}`.trim(),
+    category: 'writing',
+    subtitle: `Schriftlicher Ausdruck · ${scenarioTitle}`,
+    description: `Eigenständiger Schreibtest aus Modelltest ${bp.num}: Antwort-E-Mail/Brief an ${content.sa.senderName} zu 4 Leitpunkten (${scenarioTitle}). 30 Min · 45 Punkte.`,
+    isPublished: true,
+    content,
+  };
+});
+
 export const SEED_EXAMS: SeedExamDefinition[] = [
   ...FULL_MOCK_EXAMS,
   ...LESEN_EXAMS,
   ...GRAMMAR_EXAMS,
   ...LISTENING_EXAMS,
+  ...WRITING_EXAMS,
 ];

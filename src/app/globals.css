@@ -106,6 +106,56 @@ dialog::backdrop {
   outline-offset: 2px;
 }
 
+/* Branded level dropdown with graceful fallback and progressive base-select styling */
+.telc-level-select {
+  appearance: none;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+@supports (appearance: base-select) {
+  .telc-level-select,
+  .telc-level-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .telc-level-select::picker-icon {
+    display: none;
+  }
+
+  .telc-level-select::picker(select) {
+    background-color: #ffffff;
+    border: 1px solid rgb(15 23 42 / 0.12);
+    border-radius: 1rem;
+    padding: 0.375rem;
+    margin-top: 0.375rem;
+    box-shadow: 0 12px 32px -12px rgb(15 23 42 / 0.16), 0 2px 8px rgb(15 23 42 / 0.05);
+    min-width: 13.5rem;
+  }
+
+  .telc-level-select option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+  }
+
+  .telc-level-select option:hover {
+    background-color: #f1f5f9;
+  }
+
+  .telc-level-select option:checked {
+    background-color: #0f172a;
+    color: #ffffff;
+  }
+
+  .telc-level-select option::checkmark {
+    color: currentColor;
+  }
+}
+
 /* Textmarker highlight styles */
 mark.telc-hl-yellow {
   background-color: #fef08a;

@@ -1,6 +1,11 @@
 export type ExamLevel = 'B1';
 
-export type ExamCategory = 'mock' | 'lesen' | 'grammar' | 'listening';
+export type ExamCategory =
+  | 'mock'
+  | 'lesen'
+  | 'grammar'
+  | 'listening'
+  | 'writing';
 
 export type ExamMode = 'strict' | 'practice';
 

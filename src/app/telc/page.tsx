@@ -13,6 +13,7 @@ async function TelcLoader({
     rawTrack === 'lesen' ||
     rawTrack === 'grammar' ||
     rawTrack === 'listening' ||
+    rawTrack === 'writing' ||
     rawTrack === 'mock'
   ) {
     redirect(`/telc/${rawTrack}`);

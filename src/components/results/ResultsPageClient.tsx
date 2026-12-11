@@ -78,6 +78,9 @@ export function ResultsPageClient({ attemptId }: ResultsPageClientProps) {
       ? baseSummary
       : {
           ...baseSummary,
+          ...(exam.category === 'writing'
+            ? { schriftlicherAusdruckPoints: mark.p }
+            : {}),
           focusTotalPoints: mark.p,
           focusMaxPoints: mark.m,
           focusPassThreshold: mark.t,
