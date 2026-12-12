@@ -431,9 +431,7 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
 
               const userLabel = userOpt
                 ? `(${userOpt.id.toUpperCase()}) ${userOpt.text}`
-                : isEn
-                  ? '— (Blank)'
-                  : '— (Nicht beantwortet)';
+                : '— (Skipped)';
               const correctLabel = `(${correctOpt.id.toUpperCase()}) ${correctOpt.text}`;
 
               const explanation = buildVocabQuestionExplanation(
@@ -496,11 +494,7 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
                     data={explanation}
                     hideUserMistake={hideUserMistake}
                     isEn={isEn}
-                    grammarHeadingOverride={
-                      isEn
-                        ? 'Vocabulary, Preposition & Meaning Rule'
-                        : 'Wortschatz-, Präpositions- & Bedeutungsregel'
-                    }
+                    grammarHeadingOverride="Memory Trick & Usage"
                   />
                 </article>
               );

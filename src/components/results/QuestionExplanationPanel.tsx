@@ -5,6 +5,7 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  Lightbulb,
   MinusCircle,
   XCircle,
 } from 'lucide-react';
@@ -31,11 +32,13 @@ export function AnswerStatusBadge({
   hideUserMistake?: boolean;
   isEn: boolean;
 }) {
+  void isEn;
+
   if (hideUserMistake) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
         <BookOpen className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
-        <span>{isEn ? 'Solution' : 'Lösung'}</span>
+        <span>Solution</span>
       </span>
     );
   }
@@ -46,7 +49,7 @@ export function AnswerStatusBadge({
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{isEn ? 'Correct' : 'Richtig'}</span>
+        <span>Correct</span>
       </span>
     );
   }
@@ -55,7 +58,7 @@ export function AnswerStatusBadge({
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">
         <MinusCircle className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{isEn ? 'Not answered' : 'Nicht beantwortet'}</span>
+        <span>Skipped</span>
       </span>
     );
   }
@@ -63,7 +66,7 @@ export function AnswerStatusBadge({
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-800">
       <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>{isEn ? 'Incorrect' : 'Falsch'}</span>
+      <span>Wrong</span>
     </span>
   );
 }
@@ -83,10 +86,10 @@ export function AnswerComparisonBoxes({
   hideUserMistake?: boolean;
   isEn: boolean;
 }) {
+  void isEn;
+
   const resolvedUserLabel = hideUserMistake
-    ? isEn
-      ? 'Synced score (saved on original device)'
-      : 'Synchronisiert (auf Prüfungsgerät gespeichert)'
+    ? 'Synced score (details saved on original device)'
     : userLabel;
 
   return (
@@ -103,14 +106,14 @@ export function AnswerComparisonBoxes({
         }`}
       >
         <div className="text-[10px] font-bold tracking-wide uppercase opacity-75">
-          {isEn ? 'Your answer' : 'Ihre Antwort'}
+          Your pick
         </div>
         <div className="mt-0.5 font-semibold">{resolvedUserLabel}</div>
       </div>
 
       <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
         <div className="text-[10px] font-bold tracking-wide uppercase opacity-75">
-          {isEn ? 'Correct answer' : 'Richtige Antwort'}
+          Right answer
         </div>
         <div className="mt-0.5 font-semibold">{correctLabel}</div>
       </div>
@@ -129,66 +132,101 @@ export function QuestionExplanationPanel({
   isEn: boolean;
   grammarHeadingOverride?: string;
 }) {
+  void isEn;
   const [expanded, setExpanded] = useState(false);
 
+  const hasExtraSentence = Boolean(
+    data.sentenceWithCorrect ||
+      (!hideUserMistake && !data.isCorrect && data.sentenceWithUser)
+  );
+  const hasMistakeDetail = Boolean(
+    !hideUserMistake && !data.isCorrect && data.mistakeDetail
+  );
+  const hasSolutionDetail = Boolean(
+    data.solutionDetail &&
+      data.solutionDetail.trim().toLowerCase() !==
+        data.shortSolution.trim().toLowerCase()
+  );
+  const hasGrammarHint = Boolean(data.grammarHint);
+  const hasMeanings = Boolean(
+    data.meaningsBreakdown && data.meaningsBreakdown.length > 0
+  );
+  const hasOptions = Boolean(
+    data.optionBreakdown && data.optionBreakdown.length > 0
+  );
+  const hasChecklist = Boolean(
+    data.checklistBreakdown && data.checklistBreakdown.length > 0
+  );
+  const hasAds = Boolean(
+    data.adComparison && (data.adComparison.userAd || data.adComparison.correctAd)
+  );
+  const hasTranscript = Boolean(data.transcriptExcerpt);
+
+  const hasDeepDive =
+    hasExtraSentence ||
+    hasMistakeDetail ||
+    hasSolutionDetail ||
+    hasGrammarHint ||
+    hasMeanings ||
+    hasOptions ||
+    hasChecklist ||
+    hasAds ||
+    hasTranscript;
+
   return (
-    <div className="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 text-xs leading-relaxed text-slate-700">
+    <div className="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/80 p-3 text-xs leading-relaxed text-slate-700">
       <div className="space-y-1.5">
         {!hideUserMistake && !data.isCorrect && data.shortMistake && (
-          <p className="rounded-lg border border-red-200/80 bg-red-50/80 px-2.5 py-1.5 text-red-950">
+          <p className="rounded-lg border border-red-200/80 bg-red-50/85 px-2.5 py-2 text-red-950">
             <strong className="font-bold">
-              {isEn
-                ? data.isUnanswered
-                  ? 'Mistake (Blank): '
-                  : 'Why your answer is wrong: '
-                : data.isUnanswered
-                  ? 'Fehler (Offen): '
-                  : 'Warum Ihre Antwort nicht passt: '}
+              {data.isUnanswered ? 'Skipped: ' : 'Why it missed: '}
             </strong>
             <span>{data.shortMistake}</span>
           </p>
         )}
 
-        <p className="rounded-lg border border-emerald-200/70 bg-emerald-50/60 px-2.5 py-1.5 text-slate-800">
-          <strong className="font-bold text-emerald-950">
-            {isEn ? 'Correct solution: ' : 'Richtige Lösung: '}
-          </strong>
+        <p className="rounded-lg border border-emerald-200/80 bg-emerald-50/65 px-2.5 py-2 text-slate-800">
+          <strong className="font-bold text-emerald-950">Why it works: </strong>
           <span>{data.shortSolution}</span>
         </p>
       </div>
 
-      <button
-        type="button"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((prev) => !prev)}
-        className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-300/90 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-100"
-      >
-        <BookOpen className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
-        <span>
-          {isEn ? 'Detailed explanation' : 'Detaillierte Erklärung'}
-        </span>
-        <ChevronDown
-          className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
-            expanded ? 'rotate-180' : ''
-          }`}
-          aria-hidden="true"
-        />
-      </button>
-
-      {expanded && (
-        <div className="mt-2.5 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">
-              {data.topicBadge}
+      {hasDeepDive && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300/90 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-100"
+          >
+            <Lightbulb className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+            <span>
+              {expanded
+                ? 'Hide breakdown & tip'
+                : 'See breakdown & quick tip'}
             </span>
-          </div>
+            <ChevronDown
+              className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                expanded ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
 
-          {(data.sentenceWithUser || data.sentenceWithCorrect) && (
+          <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800">
+            {data.topicBadge}
+          </span>
+        </div>
+      )}
+
+      {expanded && hasDeepDive && (
+        <div className="mt-2.5 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
+          {hasExtraSentence && (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {!hideUserMistake && !data.isCorrect && data.sentenceWithUser && (
                 <div className="rounded-lg border border-red-200 bg-red-50/60 p-2.5">
                   <div className="text-[10px] font-bold tracking-wide text-red-800 uppercase">
-                    {isEn ? 'Sentence with your answer' : 'Satz mit Ihrer Antwort'}
+                    With your word
                   </div>
                   <p className="mt-1 text-slate-900">{data.sentenceWithUser}</p>
                 </div>
@@ -202,14 +240,14 @@ export function QuestionExplanationPanel({
                   }`}
                 >
                   <div className="text-[10px] font-bold tracking-wide text-emerald-800 uppercase">
-                    {isEn ? 'Complete correct sentence' : 'Korrekter Satz im Kontext'}
+                    Correct sentence in context
                   </div>
                   <p className="mt-1 font-medium text-slate-950">
                     {data.sentenceWithCorrect}
                   </p>
                   {data.contextTranslationEn && (
                     <p className="mt-1 text-[11px] text-slate-600 italic">
-                      {data.contextTranslationEn}
+                      &ldquo;{data.contextTranslationEn}&rdquo;
                     </p>
                   )}
                 </div>
@@ -217,46 +255,43 @@ export function QuestionExplanationPanel({
             </div>
           )}
 
-          {!hideUserMistake && !data.isCorrect && data.mistakeDetail && (
-            <div className="rounded-lg bg-red-50/50 p-2.5 text-red-950">
+          {hasMistakeDetail && (
+            <div className="rounded-lg bg-red-50/55 p-2.5 text-red-950">
               <div className="text-[10px] font-bold tracking-wide text-red-800 uppercase">
-                {isEn ? 'Mistake analysis' : 'Fehleranalyse'}
+                Spot the trap
               </div>
               <p className="mt-1 leading-relaxed">{data.mistakeDetail}</p>
             </div>
           )}
 
-          <div className="rounded-lg bg-slate-50 p-2.5 text-slate-800">
-            <div className="text-[10px] font-bold tracking-wide text-slate-600 uppercase">
-              {isEn ? 'Detailed solution reasoning' : 'Ausführliche Begründung'}
+          {hasSolutionDetail && (
+            <div className="rounded-lg bg-slate-50 p-2.5 text-slate-800">
+              <div className="text-[10px] font-bold tracking-wide text-slate-600 uppercase">
+                Key takeaway
+              </div>
+              <p className="mt-1 leading-relaxed">{data.solutionDetail}</p>
             </div>
-            <p className="mt-1 leading-relaxed">{data.solutionDetail}</p>
-          </div>
+          )}
 
-          {data.grammarHint && (
+          {hasGrammarHint && (
             <div className="rounded-lg border border-indigo-200/80 bg-indigo-50/60 p-2.5 text-indigo-950">
               <div className="text-[10px] font-bold tracking-wide text-indigo-800 uppercase">
-                {grammarHeadingOverride ??
-                  (isEn
-                    ? 'Grammar & Conjugation Rule'
-                    : 'Grammatik- & Konjugationsregel')}
+                {grammarHeadingOverride ?? 'Quick Memory Trick'}
               </div>
               <p className="mt-1 leading-relaxed">{data.grammarHint}</p>
             </div>
           )}
 
-          {data.meaningsBreakdown && data.meaningsBreakdown.length > 0 && (
+          {hasMeanings && (
             <div className="rounded-lg border border-amber-200/80 bg-amber-50/50 p-2.5 text-amber-950">
               <div className="mb-1.5 text-[10px] font-bold tracking-wide text-amber-900 uppercase">
-                {isEn
-                  ? 'All key meanings & B1 examples'
-                  : 'Wichtige Bedeutungen & B1-Beispiele'}
+                All B1 meanings &amp; examples
               </div>
               <div className="space-y-1.5">
-                {data.meaningsBreakdown.map((entry, idx) => (
+                {data.meaningsBreakdown!.map((entry, idx) => (
                   <div
                     key={idx}
-                    className="rounded-md border border-amber-200/70 bg-white/80 px-2.5 py-1.5"
+                    className="rounded-md border border-amber-200/70 bg-white/85 px-2.5 py-1.5"
                   >
                     <div className="font-semibold text-slate-900">
                       {entry.meaningEn}{' '}
@@ -265,7 +300,7 @@ export function QuestionExplanationPanel({
                       </span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-slate-700">
-                      „{entry.exampleDe}“
+                      &ldquo;{entry.exampleDe}&rdquo;
                     </div>
                   </div>
                 ))}
@@ -273,15 +308,13 @@ export function QuestionExplanationPanel({
             </div>
           )}
 
-          {data.optionBreakdown && data.optionBreakdown.length > 0 && (
+          {hasOptions && (
             <div>
               <div className="mb-1.5 text-[10px] font-bold tracking-wide text-slate-500 uppercase">
-                {isEn
-                  ? 'Option-by-option breakdown'
-                  : 'Alle Antwortoptionen erklärt'}
+                What each option means
               </div>
               <div className="space-y-1.5">
-                {data.optionBreakdown.map((opt) => (
+                {data.optionBreakdown!.map((opt) => (
                   <div
                     key={opt.id}
                     className={`rounded-lg border px-2.5 py-1.5 ${
@@ -297,12 +330,12 @@ export function QuestionExplanationPanel({
                       <span>{opt.text}</span>
                       {opt.role === 'correct' && (
                         <span className="rounded-full bg-emerald-200/80 px-1.5 py-0.5 text-[10px] font-bold text-emerald-900">
-                          {isEn ? 'Correct' : 'Richtig'}
+                          Right
                         </span>
                       )}
                       {opt.role === 'user_wrong' && (
                         <span className="rounded-full bg-red-200/80 px-1.5 py-0.5 text-[10px] font-bold text-red-900">
-                          {isEn ? 'Your choice' : 'Ihre Wahl'}
+                          Your pick
                         </span>
                       )}
                     </div>
@@ -313,15 +346,13 @@ export function QuestionExplanationPanel({
             </div>
           )}
 
-          {data.checklistBreakdown && data.checklistBreakdown.length > 0 && (
+          {hasChecklist && (
             <div>
               <div className="mb-1.5 text-[10px] font-bold tracking-wide text-slate-500 uppercase">
-                {isEn
-                  ? 'Criteria & Leitpunkte check'
-                  : 'Kriterien- & Leitpunkte-Check'}
+                Writing Checklist &amp; Score
               </div>
               <div className="space-y-1.5">
-                {data.checklistBreakdown.map((item, idx) => (
+                {data.checklistBreakdown!.map((item, idx) => (
                   <div
                     key={idx}
                     className={`rounded-lg border px-2.5 py-1.5 ${
@@ -344,16 +375,10 @@ export function QuestionExplanationPanel({
                         }`}
                       >
                         {item.status === 'good'
-                          ? isEn
-                            ? 'Covered'
-                            : 'Erfüllt'
+                          ? 'Good'
                           : item.status === 'warn'
-                            ? isEn
-                              ? 'Needs work'
-                              : 'Ausbauen'
-                            : isEn
-                              ? 'Missing'
-                              : 'Fehlt'}
+                            ? 'Improve'
+                            : 'Missing'}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11px] opacity-90">{item.note}</p>
@@ -363,50 +388,45 @@ export function QuestionExplanationPanel({
             </div>
           )}
 
-          {data.adComparison &&
-            (data.adComparison.userAd || data.adComparison.correctAd) && (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {data.adComparison.userAd && (
-                  <div className="rounded-lg border border-red-200 bg-red-50/60 p-2.5">
-                    <div className="text-[10px] font-bold tracking-wide text-red-800 uppercase">
-                      {isEn ? 'Ad you selected' : 'Ihre gewählte Anzeige'} (
-                      {data.adComparison.userAd.id.toUpperCase()})
-                    </div>
-                    <div className="mt-1 font-bold text-slate-900">
-                      {data.adComparison.userAd.title}
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
-                      {data.adComparison.userAd.body}
-                    </p>
+          {hasAds && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {data.adComparison!.userAd && (
+                <div className="rounded-lg border border-red-200 bg-red-50/60 p-2.5">
+                  <div className="text-[10px] font-bold tracking-wide text-red-800 uppercase">
+                    Ad you picked ({data.adComparison!.userAd.id.toUpperCase()})
                   </div>
-                )}
-                {data.adComparison.correctAd && (
-                  <div
-                    className={`rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 ${
-                      data.adComparison.userAd ? '' : 'sm:col-span-2'
-                    }`}
-                  >
-                    <div className="text-[10px] font-bold tracking-wide text-emerald-800 uppercase">
-                      {isEn ? 'Matching ad' : 'Passende Anzeige'} (
-                      {data.adComparison.correctAd.id.toUpperCase()})
-                    </div>
-                    <div className="mt-1 font-bold text-slate-900">
-                      {data.adComparison.correctAd.title}
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
-                      {data.adComparison.correctAd.body}
-                    </p>
+                  <div className="mt-1 font-bold text-slate-900">
+                    {data.adComparison!.userAd.title}
                   </div>
-                )}
-              </div>
-            )}
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                    {data.adComparison!.userAd.body}
+                  </p>
+                </div>
+              )}
+              {data.adComparison!.correctAd && (
+                <div
+                  className={`rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 ${
+                    data.adComparison!.userAd ? '' : 'sm:col-span-2'
+                  }`}
+                >
+                  <div className="text-[10px] font-bold tracking-wide text-emerald-800 uppercase">
+                    Matching ad ({data.adComparison!.correctAd.id.toUpperCase()})
+                  </div>
+                  <div className="mt-1 font-bold text-slate-900">
+                    {data.adComparison!.correctAd.title}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                    {data.adComparison!.correctAd.body}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
-          {data.transcriptExcerpt && (
+          {hasTranscript && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
               <div className="text-[10px] font-bold tracking-wide text-slate-600 uppercase">
-                {isEn
-                  ? 'Relevant audio transcript excerpt'
-                  : 'Relevante Stelle im Hörtext'}
+                Audio Proof (Transcript)
               </div>
               <p className="mt-1 whitespace-pre-line text-[11px] leading-relaxed text-slate-800">
                 {data.transcriptExcerpt}

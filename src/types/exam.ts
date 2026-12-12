@@ -1,5 +1,7 @@
 export type ExamLevel = 'B1';
 
+export type ExamSource = 'petra' | 'pruefungstraining';
+
 export type ExamCategory =
   | 'mock'
   | 'lesen'
@@ -237,6 +239,7 @@ export interface ExamRecord {
   slug: string;
   title: string;
   level: ExamLevel;
+  source?: ExamSource;
   category: ExamCategory;
   subtitle: string;
   description: string;
@@ -251,6 +254,7 @@ export interface ExamSummary {
   slug: string;
   title: string;
   level: ExamLevel;
+  source?: ExamSource;
   category: ExamCategory;
   subtitle: string;
   description: string;

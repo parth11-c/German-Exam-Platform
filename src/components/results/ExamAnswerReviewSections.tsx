@@ -231,9 +231,7 @@ export function LvReviewSection({
                     userLabel={
                       userNorm
                         ? `${userNorm.toUpperCase()}${userText ? ` · ${userText}` : ''}`
-                        : isEn
-                          ? '— Not answered'
-                          : '— Nicht beantwortet'
+                        : '— Skipped'
                     }
                     correctLabel={`${corNorm.toUpperCase()}${corText ? ` · ${corText}` : ''}`}
                     isCorrect={correct}
@@ -444,12 +442,10 @@ export function LvReviewSection({
                 adObj: typeof corAd
               ): string => {
                 if (!code) {
-                  return isEn ? '— Not answered' : '— Nicht beantwortet';
+                  return '— Skipped';
                 }
                 if (code === 'x') {
-                  return isEn
-                    ? 'X · No ad fits'
-                    : 'X · Keine Anzeige passt';
+                  return 'X · No matching ad';
                 }
                 return `${code.toUpperCase()}${adObj ? ` · ${adObj.title}` : ''}`;
               };
@@ -731,9 +727,7 @@ export function SbReviewSection({
                     userLabel={
                       userNorm
                         ? `${userNorm.toUpperCase()}${userWord ? ` · ${userWord}` : ''}`
-                        : isEn
-                          ? '— Not answered'
-                          : '— Nicht beantwortet'
+                        : '— Skipped'
                     }
                     correctLabel={`${corNorm.toUpperCase()}${corWord ? ` · ${corWord}` : ''}`}
                     isCorrect={correct}
@@ -771,9 +765,9 @@ export function HvReviewSection({
 }: ReviewSectionProps) {
   const formatRf = (code: string | undefined) => {
     const norm = (code ?? '').trim().toUpperCase();
-    if (norm === 'R') return 'R · Richtig';
-    if (norm === 'F') return 'F · Falsch';
-    return isEn ? '— Not answered' : '— Nicht beantwortet';
+    if (norm === 'R') return 'R · True (Richtig)';
+    if (norm === 'F') return 'F · False (Falsch)';
+    return '— Skipped';
   };
 
   return (
@@ -970,9 +964,7 @@ export function SaReviewSection({
       <section className="studio-card rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-950">
-            {isEn
-              ? 'Writing Mistake & Solution Analysis'
-              : 'Fehleranalyse & Musterlösungs-Erklärung'}
+            Writing Coach &amp; Mistake Breakdown
           </h3>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700">
             {score.schriftlicherAusdruckPoints} / 45 {isEn ? 'pts' : 'Pkt.'}

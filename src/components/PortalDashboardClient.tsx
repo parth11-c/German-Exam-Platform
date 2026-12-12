@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SignInButton } from '@clerk/nextjs';
 import {
@@ -16,7 +16,7 @@ import {
   PenLine,
   Search,
 } from 'lucide-react';
-import type { ExamCategory } from '@/types/exam';
+import type { ExamCategory, ExamSource } from '@/types/exam';
 import { getCategorySpec } from '@/lib/exam-categories';
 import { exitFullscreenSafe } from '@/lib/fullscreen';
 import { useClerkAppUser } from '@/lib/clerk-user';
@@ -40,6 +40,11 @@ import {
   getCefrLevelMeta,
   type CefrLevel,
 } from './CefrLevelSelect';
+import {
+  ExamSourceSelect,
+  getExamSourceMeta,
+  normalizeExamSource,
+} from './ExamSourceSelect';
 import { LoginRequiredBanner } from './LoginRequiredBanner';
 import { ScoreMarksBadge } from './ScoreMarksBadge';
 import { SiteNavbar } from './SiteNavbar';
@@ -161,6 +166,42 @@ function formatCleanExamSubtitle(
   return cleaned;
 }
 
+const EXAM_SOURCE_STORAGE_KEY = 'telc_exam_source_v1';
+const EXAM_SOURCE_EVENT = 'telc-exam-source-change';
+
+function subscribeExamSource(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(EXAM_SOURCE_EVENT, callback);
+  window.addEventListener('storage', callback);
+  window.addEventListener('popstate', callback);
+  return () => {
+    window.removeEventListener(EXAM_SOURCE_EVENT, callback);
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('popstate', callback);
+  };
+}
+
+function getExamSourceSnapshot(): ExamSource {
+  if (typeof window === 'undefined') return 'petra';
+  try {
+    const paramSource = new URLSearchParams(window.location.search).get('source');
+    if (paramSource === 'petra' || paramSource === 'pruefungstraining') {
+      return paramSource;
+    }
+    const saved = window.localStorage.getItem(EXAM_SOURCE_STORAGE_KEY);
+    if (saved === 'petra' || saved === 'pruefungstraining') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'petra';
+}
+
+function getExamSourceServerSnapshot(): ExamSource {
+  return 'petra';
+}
+
 export function PortalDashboardClient({
   view = 'hub',
   initialTrack = 'mock',
@@ -179,14 +220,42 @@ export function PortalDashboardClient({
     () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
     [clerkUser, user]
   );
+  const [selectedLevel, setSelectedLevel] = useState<CefrLevel>('B1');
+  const selectedSource = useSyncExternalStore(
+    subscribeExamSource,
+    getExamSourceSnapshot,
+    getExamSourceServerSnapshot
+  );
+  const [query, setQuery] = useState('');
+
+  const handleSourceChange = (next: ExamSource) => {
+    try {
+      window.localStorage.setItem(EXAM_SOURCE_STORAGE_KEY, next);
+      const url = new URL(window.location.href);
+      url.searchParams.set('source', next);
+      window.history.replaceState({}, '', url.toString());
+      window.dispatchEvent(new Event(EXAM_SOURCE_EVENT));
+    } catch {
+      // Ignore storage/history errors
+    }
+  };
+
+  const sourceExams = useMemo(
+    () =>
+      exams.filter(
+        (exam) => normalizeExamSource(exam.source) === selectedSource
+      ),
+    [exams, selectedSource]
+  );
+
   const progressByCategory = useMemo(
     () =>
       computeAllCategoryProgress(
-        exams,
+        sourceExams,
         user ? attempts : [],
         user ? syncedMarks : {}
       ),
-    [attempts, exams, syncedMarks, user]
+    [attempts, sourceExams, syncedMarks, user]
   );
   const totalCompleted =
     progressByCategory.mock.completed +
@@ -201,11 +270,11 @@ export function PortalDashboardClient({
     progressByCategory.listening.total +
     progressByCategory.writing.total;
   const activeProgress = progressByCategory[activeTrack];
-  const [selectedLevel, setSelectedLevel] = useState<CefrLevel>('B1');
-  const [query, setQuery] = useState('');
-
   const selectedLevelMeta = getCefrLevelMeta(selectedLevel);
+  const selectedSourceMeta = getExamSourceMeta(selectedSource);
   const isSelectedLevelReady = TELC_AVAILABLE_LEVELS.includes(selectedLevel);
+  const sourceQuerySuffix =
+    selectedSource === 'petra' ? '' : `?source=${selectedSource}`;
 
   useEffect(() => {
     void exitFullscreenSafe();
@@ -215,7 +284,7 @@ export function PortalDashboardClient({
     TRACK_OPTIONS.find((opt) => opt.id === activeTrack) ?? TRACK_OPTIONS[0];
   const activeSpec = getCategorySpec(activeTrack);
 
-  const trackExams = exams
+  const trackExams = sourceExams
     .filter((exam) => exam.category === activeTrack)
     .sort((a, b) => {
       const diff =
@@ -266,6 +335,12 @@ export function PortalDashboardClient({
                     availableLevels={TELC_AVAILABLE_LEVELS}
                     isEn={isEn}
                   />
+                  <ExamSourceSelect
+                    id="telc-source-select"
+                    value={selectedSource}
+                    onChange={handleSourceChange}
+                    isEn={isEn}
+                  />
                   {!isSelectedLevelReady && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/15">
                       <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
@@ -274,9 +349,13 @@ export function PortalDashboardClient({
                   )}
                 </div>
                 <p className="studio-prose mt-2 text-sm text-slate-500">
-                  {isEn
-                    ? selectedLevelMeta.telcSubtitleEn
-                    : selectedLevelMeta.telcSubtitleDe}
+                  {!isSelectedLevelReady
+                    ? isEn
+                      ? selectedLevelMeta.telcSubtitleEn
+                      : selectedLevelMeta.telcSubtitleDe
+                    : isEn
+                      ? selectedSourceMeta.subtitleEn
+                      : selectedSourceMeta.subtitleDe}
                 </p>
               </div>
 
@@ -346,8 +425,8 @@ export function PortalDashboardClient({
                   >
                     <span>
                       {isEn
-                        ? 'Back to B1 (90 tests ready)'
-                        : 'Zu B1 wechseln (90 Tests verfügbar)'}
+                        ? `Back to B1 (${totalAvailable} tests ready)`
+                        : `Zu B1 wechseln (${totalAvailable} Tests verfügbar)`}
                     </span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -494,7 +573,7 @@ export function PortalDashboardClient({
                         {spec.totalMinutes} min · {spec.maxPoints} pts
                       </span>
                       <Link
-                        href={`/telc/${opt.id}`}
+                        href={`/telc/${opt.id}${sourceQuerySuffix}`}
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#CE1329]"
                       >
                         <span>{isEn ? opt.ctaEn : opt.ctaDe}</span>
@@ -515,7 +594,7 @@ export function PortalDashboardClient({
           <div className="space-y-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Link
-                href="/telc"
+                href={`/telc${sourceQuerySuffix}`}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-950"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -534,7 +613,7 @@ export function PortalDashboardClient({
                   return (
                     <Link
                       key={opt.id}
-                      href={`/telc/${opt.id}`}
+                      href={`/telc/${opt.id}${sourceQuerySuffix}`}
                       aria-current={isActive ? 'page' : undefined}
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                         isActive
@@ -579,19 +658,27 @@ export function PortalDashboardClient({
                 </p>
               </div>
 
-              <div className="relative w-full sm:w-64">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
+              <div className="flex flex-wrap items-center gap-3">
+                <ExamSourceSelect
+                  id="telc-track-source-select"
+                  value={selectedSource}
+                  onChange={handleSourceChange}
+                  isEn={isEn}
                 />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={isEn ? 'Filter tests…' : 'Test suchen…'}
-                  aria-label={isEn ? 'Filter tests' : 'Tests filtern'}
-                  className="w-full rounded-full border border-slate-900/[0.09] bg-white py-2 pr-4 pl-9 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
-                />
+                <div className="relative w-full sm:w-56">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={isEn ? 'Filter tests…' : 'Test suchen…'}
+                    aria-label={isEn ? 'Filter tests' : 'Tests filtern'}
+                    className="w-full rounded-full border border-slate-900/[0.09] bg-white py-2 pr-4 pl-9 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
 

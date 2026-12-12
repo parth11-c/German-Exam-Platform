@@ -1,4 +1,4 @@
-import type { ExamCategory, TelcB1ExamContent } from '@/types/exam';
+import type { ExamCategory, ExamSource, TelcB1ExamContent } from '@/types/exam';
 import { LV1_BANK } from './pdf-bank/lv1';
 import { LV2_BANK } from './pdf-bank/lv2';
 import { LV3_BANK, type Lv3BankKey } from './pdf-bank/lv3';
@@ -12,11 +12,17 @@ import {
   type Hv3BankKey,
 } from './pdf-bank/hv';
 import { SA_BANK, type SaBankKey } from './pdf-bank/sa';
+import {
+  PRUEFUNGSTRAINING_PART1,
+  type PruefungstrainingBlueprint,
+} from './pdf-bank/pruefungstraining-part1';
+import { PRUEFUNGSTRAINING_PART2 } from './pdf-bank/pruefungstraining-part2';
 
 export interface SeedExamDefinition {
   id: string;
   slug: string;
   title: string;
+  source?: ExamSource;
   category: ExamCategory;
   subtitle: string;
   description: string;
@@ -679,10 +685,96 @@ const WRITING_EXAMS: SeedExamDefinition[] = BLUEPRINTS.map((bp) => {
   };
 });
 
+const PRUEFUNGSTRAINING_BLUEPRINTS: PruefungstrainingBlueprint[] = [
+  ...PRUEFUNGSTRAINING_PART1,
+  ...PRUEFUNGSTRAINING_PART2,
+];
+
+const PT_MOCK_EXAMS: SeedExamDefinition[] = PRUEFUNGSTRAINING_BLUEPRINTS.map((bp) => ({
+  id: `exam-pt-mock-${String(bp.num).padStart(2, '0')}`,
+  slug: `telc-b1-pruefungstraining-mock-${bp.num}`,
+  title: bp.title,
+  source: 'pruefungstraining',
+  category: 'mock',
+  subtitle: bp.subtitle,
+  description: bp.description,
+  isPublished: true,
+  content: bp.content,
+}));
+
+const PT_LESEN_EXAMS: SeedExamDefinition[] = PRUEFUNGSTRAINING_BLUEPRINTS.map((bp) => {
+  const persona = extractPersonaLabel(bp.title);
+  const lv2Title = bp.content.lv2.articleTitle;
+  return {
+    id: `exam-pt-lesen-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-b1-pruefungstraining-lesen-${bp.num}`,
+    title: `telc Deutsch B1 · Lesen ${bp.num} ${persona}`.trim(),
+    source: 'pruefungstraining',
+    category: 'lesen',
+    subtitle: `Prüfungstraining · Leseverstehen Teil 1–3 · ${lv2Title}`,
+    description: `Leseverstehen aus Prüfungstraining Set ${bp.num}: Teil 1 (Globalverstehen), Teil 2 („${lv2Title}“) und Teil 3 (Anzeigen). 65 Min · 75 Punkte.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
+const PT_GRAMMAR_EXAMS: SeedExamDefinition[] = PRUEFUNGSTRAINING_BLUEPRINTS.map((bp) => {
+  const persona = extractPersonaLabel(bp.title);
+  const topic1 = bp.content.sb1.textTitle ?? 'Teil 1';
+  const topic2 = bp.content.sb2.textTitle ?? 'Teil 2';
+  return {
+    id: `exam-pt-grammar-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-b1-pruefungstraining-grammatik-${bp.num}`,
+    title: `telc Deutsch B1 · Grammatik ${bp.num} ${persona}`.trim(),
+    source: 'pruefungstraining',
+    category: 'grammar',
+    subtitle: 'Prüfungstraining · Sprachbausteine Teil 1 & Teil 2 · 20 Lücken',
+    description: `Grammatik & Wortschatz aus Prüfungstraining Set ${bp.num}: Teil 1 (${topic1}) und Teil 2 (${topic2}). 25 Min · 30 Punkte.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
+const PT_LISTENING_EXAMS: SeedExamDefinition[] = PRUEFUNGSTRAINING_BLUEPRINTS.map((bp) => {
+  const persona = extractPersonaLabel(bp.title);
+  return {
+    id: `exam-pt-listening-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-b1-pruefungstraining-listening-${bp.num}`,
+    title: `telc Deutsch B1 · Hörverstehen ${bp.num} ${persona}`.trim(),
+    source: 'pruefungstraining',
+    category: 'listening',
+    subtitle: 'Prüfungstraining · Hörverstehen Teil 1–3 · 20 Aussagen',
+    description: `Hörverstehen mit Audio aus Prüfungstraining Set ${bp.num}: Teil 1 (Global), Teil 2 (Gespräch) und Teil 3 (Durchsagen). 30 Min · 75 Punkte.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
+const PT_WRITING_EXAMS: SeedExamDefinition[] = PRUEFUNGSTRAINING_BLUEPRINTS.map((bp) => {
+  const persona = extractPersonaLabel(bp.title);
+  const scenarioTitle = bp.content.sa.scenarioTitle;
+  return {
+    id: `exam-pt-writing-${String(bp.num).padStart(2, '0')}`,
+    slug: `telc-b1-pruefungstraining-writing-${bp.num}`,
+    title: `telc Deutsch B1 · Schreiben ${bp.num} ${persona}`.trim(),
+    source: 'pruefungstraining',
+    category: 'writing',
+    subtitle: `Prüfungstraining · Schriftlicher Ausdruck · ${scenarioTitle}`,
+    description: `Schreibaufgabe aus Prüfungstraining Set ${bp.num}: Brief / E-Mail an ${bp.content.sa.senderName} zu 4 Leitpunkten (${scenarioTitle}). 30 Min · 45 Punkte.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
 export const SEED_EXAMS: SeedExamDefinition[] = [
-  ...FULL_MOCK_EXAMS,
-  ...LESEN_EXAMS,
-  ...GRAMMAR_EXAMS,
-  ...LISTENING_EXAMS,
-  ...WRITING_EXAMS,
+  ...FULL_MOCK_EXAMS.map((e) => ({ ...e, source: 'petra' as const })),
+  ...LESEN_EXAMS.map((e) => ({ ...e, source: 'petra' as const })),
+  ...GRAMMAR_EXAMS.map((e) => ({ ...e, source: 'petra' as const })),
+  ...LISTENING_EXAMS.map((e) => ({ ...e, source: 'petra' as const })),
+  ...WRITING_EXAMS.map((e) => ({ ...e, source: 'petra' as const })),
+  ...PT_MOCK_EXAMS,
+  ...PT_LESEN_EXAMS,
+  ...PT_GRAMMAR_EXAMS,
+  ...PT_LISTENING_EXAMS,
+  ...PT_WRITING_EXAMS,
 ];
