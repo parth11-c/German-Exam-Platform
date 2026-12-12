@@ -54,17 +54,21 @@ export function ExamSourceSelect({
   isEn,
 }: ExamSourceSelectProps) {
   return (
-    <div className="inline-flex items-center gap-2">
-      <label htmlFor={id} className="text-xs font-medium text-slate-500">
+    <div className="inline-flex h-9 items-center rounded-full border border-slate-900/12 bg-white pl-3 pr-0.5 shadow-2xs transition-colors hover:border-slate-900/25 focus-within:border-slate-900/30">
+      <label
+        htmlFor={id}
+        className="mr-2 select-none text-[11px] font-medium tracking-wide text-slate-400"
+      >
         {isEn ? 'Series' : 'Reihe'}
       </label>
-      <div className="relative inline-flex items-center">
+      <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
+      <div className="relative inline-flex h-full items-center">
         <select
           id={id}
           name="examSource"
           value={value}
           onChange={(e) => onChange(e.target.value as ExamSource)}
-          className="telc-level-select min-h-9 cursor-pointer rounded-full border border-slate-900/15 bg-white py-1.5 pr-8 pl-3.5 text-base font-semibold text-slate-900 shadow-2xs transition-colors hover:border-slate-900/30 sm:text-xs"
+          className="telc-level-select h-full cursor-pointer rounded-r-full pr-7 pl-2.5 text-base font-semibold text-slate-900 sm:text-xs"
         >
           {EXAM_SOURCES.map((src) => (
             <option key={src.id} value={src.id}>
@@ -73,7 +77,7 @@ export function ExamSourceSelect({
           ))}
         </select>
         <ChevronDown
-          className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-slate-500"
+          className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
           aria-hidden="true"
         />
       </div>

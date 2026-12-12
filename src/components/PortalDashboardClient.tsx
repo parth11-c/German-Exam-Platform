@@ -312,8 +312,8 @@ export function PortalDashboardClient({
         {!isTrackView ? (
           /* Clean 4-Option Hub on /telc */
           <div className="space-y-9">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <Link
                   href="/"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-950"
@@ -321,32 +321,75 @@ export function PortalDashboardClient({
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{isEn ? 'Home' : 'Start'}</span>
                 </Link>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex h-8 items-center justify-center rounded-lg bg-[#CE1329] px-2.5 text-xs font-extrabold tracking-tight text-white">
-                    telc
-                  </span>
-                  <h1 className="studio-heading text-[clamp(1.65rem,1.3rem+1.4vw,2.15rem)] font-semibold tracking-[-0.025em] text-slate-950">
-                    telc Deutsch {selectedLevel}
-                  </h1>
-                  <CefrLevelSelect
-                    id="telc-level-select"
-                    value={selectedLevel}
-                    onChange={setSelectedLevel}
-                    availableLevels={TELC_AVAILABLE_LEVELS}
-                    isEn={isEn}
-                  />
-                  <ExamSourceSelect
-                    id="telc-source-select"
-                    value={selectedSource}
-                    onChange={handleSourceChange}
-                    isEn={isEn}
-                  />
-                  {!isSelectedLevelReady && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/15">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                      {isEn ? 'Coming soon' : 'Demnächst'}
+
+                {isSelectedLevelReady && authReady && user && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 font-mono text-xs font-semibold text-slate-800 shadow-2xs tabular-nums"
+                      title={
+                        isEn
+                          ? 'Total distinct tests completed across all categories'
+                          : 'Insgesamt absolvierte Tests über alle Kategorien'
+                      }
+                    >
+                      <CheckCircle2
+                        className={`h-3.5 w-3.5 ${
+                          totalCompleted > 0 ? 'text-emerald-600' : 'text-slate-400'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {totalCompleted}/{totalAvailable}
+                      </span>
+                      <span className="font-sans font-medium text-slate-500">
+                        {isEn ? 'given' : 'absolviert'}
+                      </span>
                     </span>
-                  )}
+                    <Link
+                      href="/history"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-950"
+                    >
+                      <span>
+                        {isEn ? 'Past results' : 'Bisherige Ergebnisse'}
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="inline-flex h-8 items-center justify-center rounded-lg bg-[#CE1329] px-2.5 text-xs font-extrabold tracking-tight text-white shadow-2xs">
+                      telc
+                    </span>
+                    <h1 className="studio-heading text-[clamp(1.65rem,1.3rem+1.4vw,2.15rem)] leading-tight font-semibold tracking-[-0.025em] text-slate-950">
+                      telc Deutsch {selectedLevel}
+                    </h1>
+                    {!isSelectedLevelReady && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/15">
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        {isEn ? 'Coming soon' : 'Demnächst'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <CefrLevelSelect
+                      id="telc-level-select"
+                      value={selectedLevel}
+                      onChange={setSelectedLevel}
+                      availableLevels={TELC_AVAILABLE_LEVELS}
+                      isEn={isEn}
+                    />
+                    <ExamSourceSelect
+                      id="telc-source-select"
+                      value={selectedSource}
+                      onChange={handleSourceChange}
+                      isEn={isEn}
+                    />
+                  </div>
                 </div>
                 <p className="studio-prose mt-2 text-sm text-slate-500">
                   {!isSelectedLevelReady
@@ -358,41 +401,6 @@ export function PortalDashboardClient({
                       : selectedSourceMeta.subtitleDe}
                 </p>
               </div>
-
-              {isSelectedLevelReady && authReady && user && (
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-slate-800 shadow-2xs tabular-nums"
-                    title={
-                      isEn
-                        ? 'Total distinct tests completed across all categories'
-                        : 'Insgesamt absolvierte Tests über alle Kategorien'
-                    }
-                  >
-                    <CheckCircle2
-                      className={`h-3.5 w-3.5 ${
-                        totalCompleted > 0 ? 'text-emerald-600' : 'text-slate-400'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {totalCompleted}/{totalAvailable}
-                    </span>
-                    <span className="font-sans font-medium text-slate-500">
-                      {isEn ? 'given' : 'absolviert'}
-                    </span>
-                  </span>
-                  <Link
-                    href="/history"
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-950"
-                  >
-                    <span>
-                      {isEn ? 'Past results' : 'Bisherige Ergebnisse'}
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              )}
             </div>
 
             {isSelectedLevelReady && authReady && !user && (
@@ -658,7 +666,7 @@ export function PortalDashboardClient({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <ExamSourceSelect
                   id="telc-track-source-select"
                   value={selectedSource}
@@ -676,7 +684,7 @@ export function PortalDashboardClient({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={isEn ? 'Filter tests…' : 'Test suchen…'}
                     aria-label={isEn ? 'Filter tests' : 'Tests filtern'}
-                    className="w-full rounded-full border border-slate-900/[0.09] bg-white py-2 pr-4 pl-9 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+                    className="h-9 w-full rounded-full border border-slate-900/[0.09] bg-white pr-4 pl-9 text-xs text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
                   />
                 </div>
               </div>

@@ -59,7 +59,7 @@ export function ScoreMarksBadge({
 
   return (
     <span
-      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-semibold tabular-nums transition-colors ${style.base} ${
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-semibold whitespace-nowrap tabular-nums transition-colors ${style.base} ${
         interactive ? style.interactiveHover : ''
       }`}
     >

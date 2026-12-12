@@ -106,17 +106,30 @@ dialog::backdrop {
   outline-offset: 2px;
 }
 
-/* Branded level dropdown with graceful fallback and progressive base-select styling */
+/* Branded level & series dropdown with graceful fallback and centered base-select styling */
 .telc-level-select {
   appearance: none;
-  background-color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  background-color: transparent;
   color: #0f172a;
+  line-height: 1.25;
+  padding-block: 0;
+  margin: 0;
 }
 
 @supports (appearance: base-select) {
   .telc-level-select,
   .telc-level-select::picker(select) {
     appearance: base-select;
+  }
+
+  .telc-level-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    block-size: 100%;
+    padding-block: 0;
   }
 
   .telc-level-select::picker-icon {

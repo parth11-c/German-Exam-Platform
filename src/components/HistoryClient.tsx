@@ -51,6 +51,12 @@ const CATEGORY_ORDER: HistoryCategory[] = [
   'vocab',
 ];
 
+function formatCleanHistoryTitle(rawTitle: string): string {
+  return rawTitle
+    .replace(/^telc Deutsch [A-C][12]\s*[·\-–]\s*/i, '')
+    .trim();
+}
+
 interface HistoryRowItem {
   id: string;
   examId: string;
@@ -338,7 +344,7 @@ export function HistoryClient() {
     >
       <SiteNavbar user={user} />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 space-y-7 px-4 py-12 sm:px-6">
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-10 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <Link
@@ -348,13 +354,13 @@ export function HistoryClient() {
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isEn ? 'Back to telc' : 'Zurück zu telc'}</span>
             </Link>
-            <h1 className="studio-heading mt-3 text-[clamp(1.65rem,1.3rem+1.4vw,2.15rem)] font-semibold tracking-[-0.025em] text-slate-950">
+            <h1 className="studio-heading mt-2.5 text-[clamp(1.6rem,1.25rem+1.3vw,2.05rem)] font-semibold tracking-[-0.025em] text-slate-950">
               {isEn ? 'Results & History' : 'Ergebnisse & Verlauf'}
             </h1>
             <p className="studio-prose mt-1 text-sm text-slate-500">
               {isEn
-                ? 'Organized test-wise · Always showing your best result and best score per test.'
-                : 'Nach Tests geordnet · Zeigt pro Test immer das beste Ergebnis und die höchste Punktzahl.'}
+                ? 'Best score and review per test.'
+                : 'Bestleistung und Auswertung pro Test.'}
             </p>
           </div>
 
@@ -364,7 +370,7 @@ export function HistoryClient() {
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   filter === key
                     ? 'bg-white text-slate-950 shadow-xs'
                     : 'text-slate-500 hover:text-slate-950'
@@ -376,7 +382,7 @@ export function HistoryClient() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {CATEGORY_ORDER.map((cat) => {
             const prog = progressByCategory[cat];
             const bestInCat = bestScoreByCategory[cat];
@@ -386,17 +392,17 @@ export function HistoryClient() {
                 key={cat}
                 type="button"
                 onClick={() => setFilter((prev) => (prev === cat ? 'all' : cat))}
-                className={`studio-card rounded-2xl p-4 text-left transition-colors ${
+                className={`studio-card rounded-2xl px-4 py-3.5 text-left transition-colors ${
                   isSelected
                     ? 'border-slate-900 bg-slate-50/90'
                     : 'hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-500">
+                <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+                  <span className="text-xs font-semibold text-slate-700">
                     {trackLabel[cat]}
                   </span>
-                  <span className="font-mono text-sm font-semibold text-slate-950 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-slate-950 tabular-nums">
                     {prog.label}
                   </span>
                 </div>
@@ -405,12 +411,12 @@ export function HistoryClient() {
                   total={prog.total}
                   percentage={prog.percentage}
                   ariaLabel={`${trackLabel[cat]}: ${prog.label}`}
-                  className="mt-2.5 h-1.5 w-full"
+                  className="mt-2 h-1.5 w-full"
                 />
-                <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-slate-500">
+                <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-medium whitespace-nowrap text-slate-500">
                   <span className="inline-flex items-center gap-1">
-                    <Trophy className="h-3 w-3 text-amber-500" aria-hidden="true" />
-                    {isEn ? 'Best score' : 'Bestwert'}
+                    <Trophy className="h-3 w-3 shrink-0 text-amber-500" aria-hidden="true" />
+                    <span>{isEn ? 'Best' : 'Bestwert'}</span>
                   </span>
                   <span className="font-mono font-semibold text-slate-800 tabular-nums">
                     {bestInCat
@@ -451,23 +457,23 @@ export function HistoryClient() {
               </caption>
               <thead>
                 <tr className="border-b border-slate-100 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
-                  <th scope="col" className="px-6 py-4">
+                  <th scope="col" className="px-6 py-3.5">
                     {isEn ? 'Test' : 'Test'}
                   </th>
-                  <th scope="col" className="px-5 py-4">
-                    {isEn ? 'Category' : 'Bereich'}
-                  </th>
-                  <th scope="col" className="px-5 py-4">
-                    {isEn ? 'Date' : 'Datum'}
-                  </th>
-                  <th scope="col" className="px-5 py-4">
+                  <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
                     {isEn ? 'Score' : 'Punkte'}
                   </th>
-                  <th scope="col" className="px-5 py-4">
+                  <th
+                    scope="col"
+                    className="hidden px-4 py-3.5 whitespace-nowrap sm:table-cell"
+                  >
                     Status
                   </th>
-                  <th scope="col" className="px-6 py-4 text-right">
-                    {isEn ? 'Action' : 'Öffnen'}
+                  <th
+                    scope="col"
+                    className="px-6 py-3.5 text-right whitespace-nowrap"
+                  >
+                    {isEn ? 'Review' : 'Lösungen'}
                   </th>
                 </tr>
               </thead>
@@ -476,28 +482,27 @@ export function HistoryClient() {
                 const bestCat = bestScoreByCategory[group.category];
                 return (
                   <tbody key={group.category} className="divide-y divide-slate-100">
-                    <tr className="bg-slate-50/90">
-                      <td colSpan={6} className="px-6 py-2.5">
+                    <tr className="bg-slate-50/85">
+                      <td colSpan={4} className="px-6 py-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold tracking-wide text-slate-900 uppercase">
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            <span className="text-[11px] font-bold tracking-wider text-slate-800 uppercase">
                               {trackLabel[group.category]}
                             </span>
-                            <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600 shadow-2xs tabular-nums">
+                            <span className="font-mono text-[11px] font-medium text-slate-500 tabular-nums">
                               {prog.label}
                             </span>
                           </div>
                           {bestCat && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-slate-600">
                               <Trophy
-                                className="h-3.5 w-3.5 text-amber-500"
+                                className="h-3 w-3 text-amber-500"
                                 aria-hidden="true"
                               />
                               <span>
-                                {isEn ? 'Best score:' : 'Bestleistung:'}{' '}
-                                <strong className="font-mono text-slate-950">
-                                  {bestCat.points} / {bestCat.maxPoints}{' '}
-                                  {isEn ? 'pts' : 'Pkt.'}
+                                {isEn ? 'Best:' : 'Bestwert:'}{' '}
+                                <strong className="font-mono font-semibold text-slate-950">
+                                  {bestCat.points} / {bestCat.maxPoints}
                                 </strong>
                               </span>
                             </span>
@@ -510,50 +515,57 @@ export function HistoryClient() {
                         row.examOrder !== Number.MAX_SAFE_INTEGER
                           ? String(row.examOrder).padStart(2, '0')
                           : '—';
+                      const cleanTitle = formatCleanHistoryTitle(row.examTitle);
+                      const formattedDate = new Date(
+                        row.dateIso
+                      ).toLocaleDateString(isEn ? 'en-GB' : 'de-DE', {
+                        dateStyle: 'medium',
+                        timeZone: 'Europe/Berlin',
+                      });
                       return (
                         <tr
                           key={`${row.examId}:${row.id}`}
                           className="transition-colors hover:bg-slate-50/70"
                         >
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2.5">
-                              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+                          <td className="px-6 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
                                 {rowNumLabel}
                               </span>
-                              <div>
+                              <div className="min-w-0">
                                 <div className="font-semibold text-slate-950">
-                                  {row.examTitle}
+                                  {cleanTitle}
                                 </div>
-                                <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                                  {row.attemptCount > 1
-                                    ? isEn
-                                      ? `Best of ${row.attemptCount} attempts`
-                                      : `Bestleistung aus ${row.attemptCount} Versuchen`
-                                    : isEn
-                                      ? 'Best result'
-                                      : 'Bestes Ergebnis'}
+                                <div
+                                  className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 tabular-nums"
+                                  suppressHydrationWarning
+                                >
+                                  <span>{formattedDate}</span>
+                                  {row.attemptCount > 1 && (
+                                    <span>
+                                      ·{' '}
+                                      {isEn
+                                        ? `Best of ${row.attemptCount}`
+                                        : `Beste aus ${row.attemptCount}`}
+                                    </span>
+                                  )}
+                                  {!row.isLocalFullAttempt && (
+                                    <span
+                                      title={
+                                        isEn
+                                          ? 'Synced via Clerk'
+                                          : 'Über Clerk synchronisiert'
+                                      }
+                                      className="inline-flex items-center gap-1 text-slate-400"
+                                    >
+                                      · <Cloud className="h-3 w-3" aria-hidden="true" />
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </div>
                           </td>
-                          <td className="px-5 py-4 text-slate-500">
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                              {trackLabel[row.category]}
-                            </span>
-                          </td>
-                          <td
-                            className="px-5 py-4 text-slate-500 tabular-nums"
-                            suppressHydrationWarning
-                          >
-                            {new Date(row.dateIso).toLocaleDateString(
-                              isEn ? 'en-GB' : 'de-DE',
-                              {
-                                dateStyle: 'medium',
-                                timeZone: 'Europe/Berlin',
-                              }
-                            )}
-                          </td>
-                          <td className="px-5 py-4">
+                          <td className="px-4 py-3.5 whitespace-nowrap">
                             <ScoreMarksBadge
                               points={row.scoreDisplay.points}
                               maxPoints={row.scoreDisplay.maxPoints}
@@ -562,11 +574,11 @@ export function HistoryClient() {
                               showTierLabel={false}
                             />
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="hidden px-4 py-3.5 whitespace-nowrap sm:table-cell">
                             {row.passed ? (
                               <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
                                 <CheckCircle2
-                                  className="h-3.5 w-3.5"
+                                  className="h-3.5 w-3.5 shrink-0"
                                   aria-hidden="true"
                                 />
                                 {isEn ? 'Passed' : 'Bestanden'}
@@ -577,28 +589,14 @@ export function HistoryClient() {
                               </span>
                             )}
                           </td>
-                          <td className="px-6 py-4 text-right">
-                            <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                              {!row.isLocalFullAttempt && (
-                                <span
-                                  title={
-                                    isEn
-                                      ? 'Synced via Clerk'
-                                      : 'Über Clerk synchronisiert'
-                                  }
-                                  className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500"
-                                >
-                                  <Cloud className="h-3 w-3" aria-hidden="true" />
-                                  {isEn ? 'Synced' : 'Sync'}
-                                </span>
-                              )}
-                              <Link
-                                href={row.resultsHref}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                              >
-                                {isEn ? 'Review & Answers' : 'Lösungen'}
-                              </Link>
-                            </div>
+                          <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                            <Link
+                              href={row.resultsHref}
+                              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+                            >
+                              <span>{isEn ? 'Review' : 'Lösungen'}</span>
+                              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                            </Link>
                           </td>
                         </tr>
                       );
