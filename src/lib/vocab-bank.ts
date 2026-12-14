@@ -4,12 +4,15 @@ import type {
   VocabQuestionCategory,
   VocabTestDefinition,
 } from '@/types/vocab';
-import { VOCAB_SETS_1_TO_5 } from './vocab/sets-1-to-5';
-import { VOCAB_SETS_6_TO_10 } from './vocab/sets-6-to-10';
+import { VOCAB_MEANING_SETS } from './vocab/meaning-sets';
+import { VOCAB_VERB_PREP_SETS } from './vocab/verb-prep-sets';
+
+export const VOCAB_MEANING_TESTS: VocabTestDefinition[] = VOCAB_MEANING_SETS;
+export const VOCAB_VERB_PREP_TESTS: VocabTestDefinition[] = VOCAB_VERB_PREP_SETS;
 
 export const VOCAB_TESTS: VocabTestDefinition[] = [
-  ...VOCAB_SETS_1_TO_5,
-  ...VOCAB_SETS_6_TO_10,
+  ...VOCAB_MEANING_SETS,
+  ...VOCAB_VERB_PREP_SETS,
 ];
 
 export const VOCAB_TEST_COUNT = VOCAB_TESTS.length;
@@ -19,22 +22,16 @@ export const VOCAB_CATEGORY_LABELS: Record<
   { de: string; en: string; shortDe: string; shortEn: string }
 > = {
   meaning_match: {
-    de: 'Englische Bedeutung & Problemwörter',
-    en: 'English Meaning Match',
+    de: 'Englische Bedeutungen',
+    en: 'English Meanings',
     shortDe: 'Bedeutung',
-    shortEn: 'Meaning Match',
+    shortEn: 'Meaning',
   },
   verb_preposition: {
-    de: 'Verben mit Präposition & Kasus',
+    de: 'Verben mit Präposition',
     en: 'Verbs + Prepositions',
     shortDe: 'Verb + Präp.',
     shortEn: 'Verb + Prep',
-  },
-  multi_meaning: {
-    de: 'Mehrere Bedeutungen im Kontext',
-    en: 'Multiple Meanings in Context',
-    shortDe: 'Mehrdeutigkeit',
-    shortEn: 'Multi-Meaning',
   },
 };
 
@@ -69,7 +66,6 @@ export function evaluateVocabAnswers(
   const breakdown: Record<VocabQuestionCategory, VocabCategoryScore> = {
     meaning_match: { correct: 0, total: 0 },
     verb_preposition: { correct: 0, total: 0 },
-    multi_meaning: { correct: 0, total: 0 },
   };
 
   let scorePoints = 0;

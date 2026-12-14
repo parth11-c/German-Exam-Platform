@@ -11,7 +11,7 @@ import {
   Globe,
   RotateCcw,
 } from 'lucide-react';
-import type { VocabAttemptRecord, VocabQuestionCategory } from '@/types/vocab';
+import type { VocabAttemptRecord } from '@/types/vocab';
 import { useClerkAppUser } from '@/lib/clerk-user';
 import {
   decodeCompactVocabAnswers,
@@ -41,8 +41,6 @@ interface VocabResultsClientProps {
   attemptId: string;
 }
 
-type CategoryFilter = 'all' | VocabQuestionCategory;
-
 export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
   const router = useRouter();
   const hydrated = useIsHydrated();
@@ -50,7 +48,6 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
   const { locale, toggleLocale } = useSiteLocale();
   const isEn = locale === 'en';
 
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [mistakesOnly, setMistakesOnly] = useState(false);
 
   useEffect(() => {
@@ -161,12 +158,6 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
   const threshold = resolvedAttempt.passThreshold;
   const tierInfo = getScoreTier(scorePoints, maxPoints, threshold);
 
-  const breakdown =
-    resolvedAttempt.categoryBreakdown ??
-    (hasUserAnswers
-      ? evaluateVocabAnswers(test, resolvedAttempt.answers).categoryBreakdown
-      : undefined);
-
   const mistakeCount = hasUserAnswers
     ? test.questions.filter(
         (q) => !isReviewAnswerCorrect(resolvedAttempt.answers[q.id], q.correctOption)
@@ -174,7 +165,6 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
     : 0;
 
   const visibleQuestions = test.questions.filter((q) => {
-    if (categoryFilter !== 'all' && q.category !== categoryFilter) return false;
     if (mistakesOnly && hasUserAnswers) {
       return !isReviewAnswerCorrect(
         resolvedAttempt.answers[q.id],
@@ -245,7 +235,8 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
             <div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                 <span className="font-semibold text-slate-800">
-                  {test.cefrLevel} · {isEn ? 'Vocabulary' : 'Wortschatz'}
+                  {test.cefrLevel} ·{' '}
+                  {VOCAB_CATEGORY_LABELS[test.testType][isEn ? 'en' : 'de']}
                 </span>
                 <span>·</span>
                 <span>{submittedDate}</span>
@@ -294,95 +285,69 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
             </div>
           </div>
 
-          {breakdown && (
+          {hasUserAnswers && (
             <div className="mt-5 grid grid-cols-3 divide-x divide-slate-200/80 border-t border-slate-100 pt-4">
-              {(
-                [
-                  'meaning_match',
-                  'verb_preposition',
-                  'multi_meaning',
-                ] as const
-              ).map((cat, idx) => {
-                const stat = breakdown[cat];
-                const pct =
-                  stat.total > 0
-                    ? Math.round((stat.correct / stat.total) * 100)
-                    : 0;
-                return (
-                  <div
-                    key={cat}
-                    className={`${idx === 0 ? 'pr-3' : idx === 1 ? 'px-3 sm:px-5' : 'pl-3 sm:pl-5'}`}
-                  >
-                    <div className="truncate text-[11px] font-medium text-slate-500">
-                      {VOCAB_CATEGORY_LABELS[cat][isEn ? 'shortEn' : 'shortDe']}
-                    </div>
-                    <div className="mt-0.5 flex items-baseline gap-2 whitespace-nowrap">
-                      <span className="font-mono text-base font-semibold text-slate-950 tabular-nums">
-                        {stat.correct}/{stat.total}
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">
-                        {pct}%
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="pr-3">
+                <div className="text-[11px] font-medium text-slate-500">
+                  {isEn ? 'Correct' : 'Richtig'}
+                </div>
+                <div className="mt-0.5 font-mono text-base font-semibold text-emerald-700 tabular-nums">
+                  {scorePoints}
+                </div>
+              </div>
+              <div className="px-3 sm:px-5">
+                <div className="text-[11px] font-medium text-slate-500">
+                  {isEn ? 'Mistakes' : 'Fehler'}
+                </div>
+                <div className="mt-0.5 font-mono text-base font-semibold text-red-700 tabular-nums">
+                  {mistakeCount}
+                </div>
+              </div>
+              <div className="pl-3 sm:pl-5">
+                <div className="text-[11px] font-medium text-slate-500">
+                  {isEn ? 'Questions' : 'Aufgaben'}
+                </div>
+                <div className="mt-0.5 font-mono text-base font-semibold text-slate-950 tabular-nums">
+                  {maxPoints}
+                </div>
+              </div>
             </div>
           )}
         </section>
 
         {/* Filter Controls */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-slate-900/[0.06] bg-white p-1 shadow-2xs">
-            {(
-              [
-                ['all', isEn ? 'All (20)' : 'Alle (20)'],
-                ['meaning_match', isEn ? 'Meaning (8)' : 'Bedeutung (8)'],
-                [
-                  'verb_preposition',
-                  isEn ? 'Verbs + Prep (6)' : 'Verb + Präp. (6)',
-                ],
-                ['multi_meaning', isEn ? 'Context (6)' : 'Kontext (6)'],
-              ] as const
-            ).map(([key, label]) => (
+          <div className="inline-flex items-center gap-1 rounded-full border border-slate-900/[0.06] bg-white p-1 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setMistakesOnly(false)}
+              className={`rounded-full px-3.5 py-1 text-xs font-medium whitespace-nowrap transition ${
+                !mistakesOnly
+                  ? 'bg-slate-950 text-white'
+                  : 'text-slate-600 hover:text-slate-950'
+              }`}
+            >
+              {isEn ? `All (${test.questions.length})` : `Alle (${test.questions.length})`}
+            </button>
+            {hasUserAnswers && (
               <button
-                key={key}
                 type="button"
-                onClick={() => setCategoryFilter(key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition ${
-                  categoryFilter === key
-                    ? 'bg-slate-950 text-white'
+                onClick={() => setMistakesOnly(true)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium whitespace-nowrap transition ${
+                  mistakesOnly
+                    ? 'bg-red-700 text-white'
                     : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {hasUserAnswers && (
-            <button
-              type="button"
-              onClick={() => setMistakesOnly((prev) => !prev)}
-              aria-pressed={mistakesOnly}
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium whitespace-nowrap transition ${
-                mistakesOnly
-                  ? 'border-red-300 bg-red-50 text-red-800'
-                  : 'border-slate-900/[0.08] bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Filter className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {mistakesOnly
-                  ? isEn
+                <Filter className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {isEn
                     ? `Mistakes (${mistakeCount})`
-                    : `Fehler (${mistakeCount})`
-                  : isEn
-                    ? `Mistakes only (${mistakeCount})`
-                    : `Nur Fehler (${mistakeCount})`}
-              </span>
-            </button>
-          )}
+                    : `Fehler (${mistakeCount})`}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Questions Review List */}
@@ -399,13 +364,12 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
             </p>
             <button
               type="button"
-              onClick={() => {
-                setMistakesOnly(false);
-                setCategoryFilter('all');
-              }}
+              onClick={() => setMistakesOnly(false)}
               className="mt-4 inline-flex rounded-full bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white"
             >
-              {isEn ? 'Show all 20 items' : 'Alle 20 Aufgaben anzeigen'}
+              {isEn
+                ? `Show all ${test.questions.length} items`
+                : `Alle ${test.questions.length} Aufgaben anzeigen`}
             </button>
           </div>
         ) : (

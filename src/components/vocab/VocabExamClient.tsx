@@ -210,7 +210,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
 
           <div className="mt-5">
             <span className="text-[11px] font-semibold tracking-wide text-indigo-700 uppercase">
-              {test.cefrLevel} · {isEn ? 'Vocabulary & Verbs' : 'Wortschatz & Verben'}
+              {test.cefrLevel} · {VOCAB_CATEGORY_LABELS[test.testType][isEn ? 'en' : 'de']}
             </span>
             <h1 className="studio-heading mt-1.5 text-2xl font-semibold tracking-tight text-slate-950">
               {isEn ? test.titleEn : test.titleDe}
@@ -220,8 +220,8 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
             </p>
             <p className="mt-3 text-xs text-slate-500">
               {isEn
-                ? `20 questions · Pass ${test.passThreshold}/20 · Meanings (1–8), Verbs + Prep (9–14), Context (15–20)`
-                : `20 Aufgaben · Bestanden ab ${test.passThreshold}/20 · Bedeutungen (1–8), Verben + Präp. (9–14), Kontext (15–20)`}
+                ? `${test.questions.length} questions · ${test.recommendedMinutes} min · Pass ${test.passThreshold}/${test.questions.length}`
+                : `${test.questions.length} Aufgaben · ${test.recommendedMinutes} Min. · Bestanden ab ${test.passThreshold}/${test.questions.length}`}
             </p>
           </div>
 

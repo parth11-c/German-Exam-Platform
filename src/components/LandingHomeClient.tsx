@@ -197,8 +197,8 @@ export function LandingHomeClient({
             </Link>
             <span className="text-slate-500">
               {isEn
-                ? '? Practise tricky English meanings, verbs + prepositions & multiple meanings.'
-                : '? Übe Problemwörter, Verben mit Präpositionen & Mehrdeutigkeiten.'}
+                ? '? Practise B1 English word meanings & frequent verbs with prepositions.'
+                : '? Übe B1-Wortbedeutungen & häufige Verben mit Präpositionen.'}
             </span>
             <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
               {authReady && user

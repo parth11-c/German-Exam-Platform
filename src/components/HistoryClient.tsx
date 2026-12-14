@@ -223,6 +223,7 @@ export function HistoryClient() {
 
     for (const testId of allVocabIds) {
       const testMeta = getVocabTestById(testId);
+      if (!testMeta) continue;
       const testAttempts = localByVocab.get(testId) ?? [];
       const submittedVocab = testAttempts.filter(
         (a) => a.status === 'submitted' && a.scorePoints !== null

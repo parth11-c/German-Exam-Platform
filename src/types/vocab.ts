@@ -1,10 +1,7 @@
 import type { CefrLevel } from '@/components/CefrLevelSelect';
 import type { ExamMode } from '@/types/exam';
 
-export type VocabQuestionCategory =
-  | 'meaning_match'
-  | 'verb_preposition'
-  | 'multi_meaning';
+export type VocabQuestionCategory = 'meaning_match' | 'verb_preposition';
 
 export interface VocabOption {
   id: 'a' | 'b' | 'c' | 'd';
@@ -37,7 +34,7 @@ export interface VocabQuestion {
   shortSolutionEn: string;
   ruleOrTipDe: string;
   ruleOrTipEn: string;
-  /** Populated for multi-meaning items (and tricky false-friend contrasts) to show every key B1 sense. */
+  /** Contrast or false-friend comparison pairs shown in post-test review. */
   allMeanings?: VocabMultiMeaningEntry[];
 }
 
@@ -45,6 +42,7 @@ export interface VocabTestDefinition {
   id: string;
   orderNumber: number;
   cefrLevel: CefrLevel;
+  testType: VocabQuestionCategory;
   titleDe: string;
   titleEn: string;
   themeDe: string;
@@ -80,5 +78,5 @@ export interface VocabAttemptRecord {
   maxPoints: number;
   passThreshold: number;
   passed: boolean | null;
-  categoryBreakdown?: Record<VocabQuestionCategory, VocabCategoryScore>;
+  categoryBreakdown?: Partial<Record<VocabQuestionCategory, VocabCategoryScore>>;
 }
