@@ -9,11 +9,13 @@ import {
   Bookmark,
   CheckCircle2,
   Clock,
-  Globe,
   Infinity as InfinityIcon,
+  Lightbulb,
+  Lock,
   Play,
   Send,
   Timer,
+  XCircle,
 } from 'lucide-react';
 import type { ExamMode } from '@/types/exam';
 import type { VocabAttemptRecord } from '@/types/vocab';
@@ -30,6 +32,8 @@ import {
   getVocabTestById,
   VOCAB_CATEGORY_LABELS,
 } from '@/lib/vocab-bank';
+import { buildVocabQuestionExplanation } from '@/lib/vocab-explanation';
+import { LanguageSelect } from '@/components/LanguageSelect';
 import { useSiteLocale } from '@/components/SiteLanguageContext';
 
 interface VocabExamClientProps {
@@ -45,7 +49,7 @@ function formatCountdown(seconds: number): string {
 
 export function VocabExamClient({ testId }: VocabExamClientProps) {
   const router = useRouter();
-  const { locale, toggleLocale } = useSiteLocale();
+  const { locale } = useSiteLocale();
   const isEn = locale === 'en';
   const hydrated = useIsHydrated();
   const { isLoaded, user, clerkUser } = useClerkAppUser();
@@ -122,6 +126,9 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
       if (pickedId) {
         e.preventDefault();
         setAnswers((prev) => {
+          if ((prev[activeQuestion.id] ?? '').trim().length > 0) {
+            return prev;
+          }
           const next = { ...prev, [activeQuestion.id]: pickedId! };
           saveLocalVocabAttemptProgress(attempt.id, { answers: next });
           return next;
@@ -198,14 +205,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isEn ? 'Back to Vocabulary' : 'Zur Wortschatz-Übersicht'}</span>
             </Link>
-            <button
-              type="button"
-              onClick={toggleLocale}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isEn ? 'Deutsch' : 'English'}</span>
-            </button>
+            <LanguageSelect id="vocab-intro-language-select" />
           </div>
 
           <div className="mt-5">
@@ -220,8 +220,8 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
             </p>
             <p className="mt-3 text-xs text-slate-500">
               {isEn
-                ? `${test.questions.length} questions · ${test.recommendedMinutes} min · Pass ${test.passThreshold}/${test.questions.length}`
-                : `${test.questions.length} Aufgaben · ${test.recommendedMinutes} Min. · Bestanden ab ${test.passThreshold}/${test.questions.length}`}
+                ? `${test.questions.length} questions · ${test.recommendedMinutes} min · Answer revealed after each question (locked once chosen)`
+                : `${test.questions.length} Aufgaben · ${test.recommendedMinutes} Min. · Lösung direkt nach jeder Frage (danach gesperrt)`}
             </p>
           </div>
 
@@ -302,6 +302,12 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
   // Phase 2: Active Question Workspace
   const q = activeQuestion!;
   const selectedAns = answers[q.id];
+  const isAnswered = Boolean((selectedAns ?? '').trim());
+  const isUserCorrect = isAnswered && selectedAns === q.correctOption;
+  const correctOpt = q.options.find((o) => o.id === q.correctOption)!;
+  const liveExplanation = isAnswered
+    ? buildVocabQuestionExplanation(q, selectedAns, isEn)
+    : null;
   const isFlagged = flaggedIds.includes(q.id);
   const answeredCount = test.questions.filter(
     (item) => (answers[item.id] ?? '').trim().length > 0
@@ -313,6 +319,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
   const formattedContext = formatVocabQuestionSentence(q, selectedOptionText);
 
   const handleSelectOption = (optionId: 'a' | 'b' | 'c' | 'd') => {
+    if (isAnswered) return;
     const nextAnswers = { ...answers, [q.id]: optionId };
     setAnswers(nextAnswers);
     saveLocalVocabAttemptProgress(attempt.id, { answers: nextAnswers });
@@ -333,7 +340,9 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
       ? 'bg-amber-100/90 text-amber-900'
       : q.category === 'verb_preposition'
         ? 'bg-indigo-100/90 text-indigo-900'
-        : 'bg-emerald-100/90 text-emerald-900';
+        : q.category === 'extreme_important'
+          ? 'bg-rose-100/90 text-rose-900'
+          : 'bg-sky-100/90 text-sky-900';
 
   return (
     <div
@@ -379,17 +388,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={toggleLocale}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-              aria-label={isEn ? 'Switch language to German' : 'Sprache auf Englisch'}
-            >
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {isEn ? 'DE' : 'EN'}
-              </span>
-            </button>
+            <LanguageSelect id="vocab-exam-language-select" />
 
             <button
               type="button"
@@ -466,35 +465,133 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
           >
             {q.options.map((opt) => {
               const isSelected = selectedAns === opt.id;
+              const isCorrectOption = opt.id === q.correctOption;
+              const isWrongSelected = isAnswered && isSelected && !isCorrectOption;
+
+              const optionCardClass = isAnswered
+                ? isCorrectOption
+                  ? 'border-emerald-500 bg-emerald-50/90 text-emerald-950 ring-1 ring-emerald-500/30 cursor-default'
+                  : isWrongSelected
+                    ? 'border-red-400 bg-red-50/90 text-red-950 ring-1 ring-red-400/30 cursor-default'
+                    : 'border-slate-200/70 bg-slate-50/40 text-slate-400 cursor-default'
+                : isSelected
+                  ? 'border-slate-950 bg-white shadow-xs ring-2 ring-slate-950/15'
+                  : 'border-slate-200 bg-white/80 hover:border-slate-300 hover:bg-white';
+
+              const letterBadgeClass = isAnswered
+                ? isCorrectOption
+                  ? 'bg-emerald-600 text-white'
+                  : isWrongSelected
+                    ? 'bg-red-600 text-white'
+                    : 'bg-slate-100 text-slate-400'
+                : isSelected
+                  ? 'bg-slate-950 text-white'
+                  : 'bg-slate-100 text-slate-600';
+
               return (
                 <button
                   key={opt.id}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  disabled={isAnswered}
                   onClick={() => handleSelectOption(opt.id)}
-                  className={`flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition ${
-                    isSelected
-                      ? 'border-slate-950 bg-white shadow-xs ring-2 ring-slate-950/15'
-                      : 'border-slate-200 bg-white/80 hover:border-slate-300 hover:bg-white'
-                  }`}
+                  className={`flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition ${optionCardClass}`}
                 >
                   <span
-                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold uppercase transition ${
-                      isSelected
-                        ? 'bg-slate-950 text-white'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
+                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold uppercase transition ${letterBadgeClass}`}
                   >
                     {opt.id}
                   </span>
-                  <span className="flex-1 text-sm font-medium text-slate-900">
+                  <span className="flex-1 text-sm font-medium">
                     {opt.text}
                   </span>
+                  {isAnswered && isCorrectOption && (
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {isWrongSelected && (
+                    <XCircle
+                      className="h-4 w-4 shrink-0 text-red-600"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
+
+          {isAnswered && liveExplanation && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`mt-5 rounded-2xl border p-4 text-xs ${
+                isUserCorrect
+                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
+                  : 'border-red-200 bg-red-50/65 text-red-950'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-semibold">
+                  {isUserCorrect ? (
+                    <>
+                      <CheckCircle2
+                        className="h-4 w-4 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <span className="text-emerald-900">
+                        {isEn ? 'Correct!' : 'Richtig!'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle
+                        className="h-4 w-4 text-red-600"
+                        aria-hidden="true"
+                      />
+                      <span className="text-red-900">
+                        {isEn
+                          ? `Correct answer: (${q.correctOption.toUpperCase()}) ${correctOpt.text}`
+                          : `Richtige Antwort: (${q.correctOption.toUpperCase()}) ${correctOpt.text}`}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                  {isEn ? 'Locked' : 'Gespeichert'}
+                </span>
+              </div>
+
+              {!isUserCorrect && liveExplanation.shortMistake && (
+                <p className="mt-2 leading-relaxed text-red-900/90">
+                  {liveExplanation.shortMistake}
+                </p>
+              )}
+
+              <p className="mt-1.5 font-medium leading-relaxed text-slate-800">
+                {liveExplanation.shortSolution}
+              </p>
+
+              {liveExplanation.contextTranslationEn && (
+                <p className="mt-1 text-[11px] text-slate-600 italic">
+                  “{liveExplanation.contextTranslationEn}”
+                </p>
+              )}
+
+              {liveExplanation.grammarHint && (
+                <div className="mt-2.5 flex items-start gap-1.5 rounded-xl bg-white/80 px-3 py-2 text-[11px] leading-relaxed text-slate-700">
+                  <Lightbulb
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
+                    aria-hidden="true"
+                  />
+                  <span>{liveExplanation.grammarHint}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-200/80 pt-5">
             <button
@@ -542,7 +639,9 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
         >
           {test.questions.map((item, idx) => {
             const isCurr = idx === currentIndex;
-            const isAns = Boolean((answers[item.id] ?? '').trim());
+            const itemAns = (answers[item.id] ?? '').trim();
+            const isAns = Boolean(itemAns);
+            const isItemCorrect = isAns && itemAns === item.correctOption;
             const isMark = flaggedIds.includes(item.id);
             return (
               <button
@@ -554,9 +653,11 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
                 className={`relative flex h-8 items-center justify-center rounded-xl font-mono text-xs font-semibold tabular-nums transition ${
                   isCurr
                     ? 'bg-slate-950 text-white shadow-xs'
-                    : isAns
+                    : isItemCorrect
                       ? 'border border-emerald-200 bg-emerald-50/90 text-emerald-800 hover:bg-emerald-100'
-                      : 'border border-slate-200/90 bg-white text-slate-600 hover:bg-slate-50'
+                      : isAns
+                        ? 'border border-red-200 bg-red-50/90 text-red-700 hover:bg-red-100'
+                        : 'border border-slate-200/90 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {idx + 1}

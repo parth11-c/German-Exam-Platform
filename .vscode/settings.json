@@ -1,4 +1,10 @@
 {
   "css.customData": ["./.vscode/tailwind.css-data.json"],
-  "css.lint.unknownAtRules": "ignore"
+  "css.lint.unknownAtRules": "ignore",
+  "json.schemas": [
+    {
+      "fileMatch": ["/tsconfig.json", "/tsconfig.*.json"],
+      "url": "./.vscode/tsconfig.schema.json"
+    }
+  ]
 }

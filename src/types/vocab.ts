@@ -1,7 +1,11 @@
 import type { CefrLevel } from '@/components/CefrLevelSelect';
 import type { ExamMode } from '@/types/exam';
 
-export type VocabQuestionCategory = 'meaning_match' | 'verb_preposition';
+export type VocabQuestionCategory =
+  | 'daily_everyday'
+  | 'meaning_match'
+  | 'verb_preposition'
+  | 'extreme_important';
 
 export interface VocabOption {
   id: 'a' | 'b' | 'c' | 'd';

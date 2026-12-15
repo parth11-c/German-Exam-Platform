@@ -30,13 +30,13 @@ export function buildVocabQuestionExplanation(
     }
   }
 
-  const sentenceWithCorrect =
-    q.category === 'verb_preposition'
-      ? formatVocabQuestionSentence(q, correctOpt.text)
-      : q.contextSentenceDe;
+  const hasGap = q.contextSentenceDe.includes('___');
+  const sentenceWithCorrect = hasGap
+    ? formatVocabQuestionSentence(q, correctOpt.text)
+    : q.contextSentenceDe;
 
   const sentenceWithUser =
-    !isCorrect && q.category === 'verb_preposition'
+    !isCorrect && hasGap
       ? formatVocabQuestionSentence(q, userOpt?.text)
       : undefined;
 

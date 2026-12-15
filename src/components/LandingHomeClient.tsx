@@ -4,44 +4,29 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useClerkAppUser } from '@/lib/clerk-user';
-import {
-  readSyncedMarksFromClerk,
-  readSyncedVocabMarksFromClerk,
-} from '@/lib/clerk-marks-sync';
+import { readSyncedMarksFromClerk } from '@/lib/clerk-marks-sync';
 import { useLocalExams } from '@/lib/local-exams';
 import { useLocalUserAttempts } from '@/lib/local-attempts';
 import { useIsHydrated } from '@/lib/local-store-utils';
-import {
-  computeCategoryProgress,
-  computeVocabProgress,
-} from '@/lib/test-progress';
-import { useLocalUserVocabAttempts } from '@/lib/vocab-attempts';
-import { VOCAB_TESTS } from '@/lib/vocab-bank';
+import { computeCategoryProgress } from '@/lib/test-progress';
 import { SiteNavbar } from './SiteNavbar';
 import { SiteFooter } from './SiteFooter';
 import { useSiteLocale } from './SiteLanguageContext';
 
 interface LandingHomeClientProps {
   telcExamCount: number;
-  vocabTestCount: number;
 }
 
 export function LandingHomeClient({
   telcExamCount,
-  vocabTestCount,
 }: LandingHomeClientProps) {
   const hydrated = useIsHydrated();
   const { isLoaded, user, clerkUser } = useClerkAppUser();
   const authReady = hydrated && isLoaded;
   const exams = useLocalExams(false);
   const attempts = useLocalUserAttempts(user?.id);
-  const vocabAttempts = useLocalUserVocabAttempts(user?.id);
   const syncedMarks = useMemo(
     () => (user ? readSyncedMarksFromClerk(clerkUser) : {}),
-    [clerkUser, user]
-  );
-  const syncedVocabMarks = useMemo(
-    () => (user ? readSyncedVocabMarksFromClerk(clerkUser) : {}),
     [clerkUser, user]
   );
   const mockProgress = useMemo(
@@ -53,15 +38,6 @@ export function LandingHomeClient({
         'mock'
       ),
     [attempts, exams, syncedMarks, user]
-  );
-  const vocabProgress = useMemo(
-    () =>
-      computeVocabProgress(
-        VOCAB_TESTS,
-        user ? vocabAttempts : [],
-        user ? syncedVocabMarks : {}
-      ),
-    [syncedVocabMarks, user, vocabAttempts]
   );
   const { locale } = useSiteLocale();
   const isEn = locale === 'en';
@@ -197,13 +173,8 @@ export function LandingHomeClient({
             </Link>
             <span className="text-slate-500">
               {isEn
-                ? '? Practise B1 English word meanings & frequent verbs with prepositions.'
-                : '? Übe B1-Wortbedeutungen & häufige Verben mit Präpositionen.'}
-            </span>
-            <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
-              {authReady && user
-                ? `${vocabProgress.label}`
-                : `${vocabTestCount} Tests`}
+                ? '? Practise daily words & irregular verbs, B1 meanings & verbs with prepositions.'
+                : '? Übe Alltagswörter, unregelmäßige Verben, B1-Bedeutungen & Verben mit Präposition.'}
             </span>
           </p>
         </div>

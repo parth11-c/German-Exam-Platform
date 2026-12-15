@@ -10,7 +10,6 @@ import {
   UserButton,
 } from '@clerk/nextjs';
 import {
-  Globe,
   GraduationCap,
   LogIn,
   Settings,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { SafeUser } from '@/types/exam';
 import { useClerkAppUser } from '@/lib/clerk-user';
+import { LanguageSelect } from './LanguageSelect';
 import { useSiteLocale } from './SiteLanguageContext';
 
 interface SiteNavbarProps {
@@ -44,7 +44,7 @@ function getServerOnlineSnapshot() {
 
 export function SiteNavbar({ user }: SiteNavbarProps) {
   const pathname = usePathname();
-  const { locale, toggleLocale } = useSiteLocale();
+  const { locale } = useSiteLocale();
   const isEn = locale === 'en';
   const { isSignedIn, user: clerkAppUser } = useClerkAppUser();
   const activeUser = user !== undefined ? user : clerkAppUser;
@@ -116,24 +116,8 @@ export function SiteNavbar({ user }: SiteNavbarProps) {
             </span>
           )}
 
-          {/* English / German Translation Button */}
-          <button
-            type="button"
-            onClick={toggleLocale}
-            aria-pressed={isEn}
-            aria-label={
-              isEn
-                ? 'Switch website language to German'
-                : 'Translate website to English'
-            }
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:border-slate-300 hover:text-slate-950"
-          >
-            <Globe
-              className="h-3.5 w-3.5 shrink-0 text-slate-400"
-              aria-hidden="true"
-            />
-            <span>{isEn ? 'Deutsch' : 'English'}</span>
-          </button>
+          {/* English / Deutsch Language Dropdown */}
+          <LanguageSelect id="navbar-language-select" />
 
           <Show when="signed-out">
             <SignInButton fallbackRedirectUrl="/telc">

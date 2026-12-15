@@ -93,7 +93,10 @@ export interface MeaningItemInput {
   contrast?: Array<[meaningEn: string, meaningDe: string, exampleDe: string]>;
 }
 
-export function meaningItem(input: MeaningItemInput): VocabQuestion {
+function buildMatchItem(
+  category: 'meaning_match' | 'daily_everyday' | 'extreme_important',
+  input: MeaningItemInput
+): VocabQuestion {
   const meanings: VocabMultiMeaningEntry[] | undefined = input.contrast?.map(
     ([meaningEn, meaningDe, exampleDe]) => ({
       meaningEn,
@@ -102,7 +105,7 @@ export function meaningItem(input: MeaningItemInput): VocabQuestion {
     })
   );
   return buildQuestion(
-    'meaning_match',
+    category,
     input.num,
     input.id,
     input.term,
@@ -120,6 +123,18 @@ export function meaningItem(input: MeaningItemInput): VocabQuestion {
     input.tipEn,
     meanings
   );
+}
+
+export function meaningItem(input: MeaningItemInput): VocabQuestion {
+  return buildMatchItem('meaning_match', input);
+}
+
+export function dailyItem(input: MeaningItemInput): VocabQuestion {
+  return buildMatchItem('daily_everyday', input);
+}
+
+export function extremeItem(input: MeaningItemInput): VocabQuestion {
+  return buildMatchItem('extreme_important', input);
 }
 
 export interface VerbPrepItemInput {

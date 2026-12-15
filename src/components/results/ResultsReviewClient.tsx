@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Cloud,
   Filter,
-  Globe,
   Printer,
   Save,
 } from 'lucide-react';
@@ -25,6 +24,7 @@ import { exitFullscreenSafe } from '@/lib/fullscreen';
 import { useClerkAppUser } from '@/lib/clerk-user';
 import { syncAttemptMarkToClerk } from '@/lib/clerk-marks-sync';
 import { updateLocalAttemptEvaluation } from '@/lib/local-attempts';
+import { LanguageSelect } from '@/components/LanguageSelect';
 import { useSiteLocale } from '@/components/SiteLanguageContext';
 import {
   HvReviewSection,
@@ -60,7 +60,7 @@ export function ResultsReviewClient({
 }: ResultsReviewClientProps) {
   const missingUserAnswers = !hasUserAnswers;
   const { clerkUser } = useClerkAppUser();
-  const { locale, toggleLocale } = useSiteLocale();
+  const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
   const [attempt, setAttempt] = useState<AttemptRecord>(initialAttempt);
@@ -222,15 +222,7 @@ export function ResultsReviewClient({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleLocale}
-              aria-pressed={isEn}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
-            >
-              <Globe className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-              <span>{isEn ? 'Deutsch' : 'English'}</span>
-            </button>
+            <LanguageSelect id="results-language-select" />
             <button
               type="button"
               onClick={() => window.print()}

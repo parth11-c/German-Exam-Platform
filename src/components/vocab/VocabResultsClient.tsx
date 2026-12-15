@@ -8,7 +8,6 @@ import {
   BookOpen,
   Cloud,
   Filter,
-  Globe,
   RotateCcw,
 } from 'lucide-react';
 import type { VocabAttemptRecord } from '@/types/vocab';
@@ -28,6 +27,7 @@ import {
   VOCAB_CATEGORY_LABELS,
 } from '@/lib/vocab-bank';
 import { buildVocabQuestionExplanation } from '@/lib/vocab-explanation';
+import { LanguageSelect } from '@/components/LanguageSelect';
 import { ScoreMarksBadge } from '@/components/ScoreMarksBadge';
 import { useSiteLocale } from '@/components/SiteLanguageContext';
 import {
@@ -45,7 +45,7 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
   const router = useRouter();
   const hydrated = useIsHydrated();
   const { isLoaded, user, clerkUser } = useClerkAppUser();
-  const { locale, toggleLocale } = useSiteLocale();
+  const { locale } = useSiteLocale();
   const isEn = locale === 'en';
 
   const [mistakesOnly, setMistakesOnly] = useState(false);
@@ -209,14 +209,7 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleLocale}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isEn ? 'DE' : 'EN'}</span>
-            </button>
+            <LanguageSelect id="vocab-results-language-select" />
             <Link
               href={`/vocab/${test.id}`}
               className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 text-xs font-semibold text-white whitespace-nowrap transition hover:bg-indigo-600"
@@ -394,10 +387,7 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
                 isEn
               );
 
-              const displaySentence =
-                q.category === 'verb_preposition'
-                  ? formatVocabQuestionSentence(q, correctOpt.text)
-                  : q.contextSentenceDe;
+              const displaySentence = formatVocabQuestionSentence(q, correctOpt.text);
 
               return (
                 <article
