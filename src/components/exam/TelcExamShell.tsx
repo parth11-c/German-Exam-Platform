@@ -327,7 +327,7 @@ export function TelcExamShell({
     [content.sb2.items]
   );
 
-  // Prevent resuming an already-ended attempt via browser back/forward cache
+  // Prevent resuming an already-ended attempt via browser back/forward cache or router cache
   useEffect(() => {
     const verifyNotEnded = () => {
       const current = getLocalAttemptById(initialAttempt.id);
@@ -335,9 +335,11 @@ export function TelcExamShell({
         router.replace(`/results/${initialAttempt.id}`);
       }
     };
+    const timer = window.setTimeout(verifyNotEnded, 0);
     window.addEventListener('pageshow', verifyNotEnded);
     window.addEventListener('popstate', verifyNotEnded);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener('pageshow', verifyNotEnded);
       window.removeEventListener('popstate', verifyNotEnded);
     };

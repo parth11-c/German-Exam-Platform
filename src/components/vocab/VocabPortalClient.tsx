@@ -23,6 +23,7 @@ import { computeVocabProgress } from '@/lib/test-progress';
 import {
   getBestSubmittedVocabAttemptForTest,
   getVocabAttemptDisplayScore,
+  prepareVocabRetake,
   useLocalUserVocabAttempts,
 } from '@/lib/vocab-attempts';
 import type { VocabQuestionCategory, VocabTestDefinition } from '@/types/vocab';
@@ -551,6 +552,7 @@ export function VocabPortalClient() {
                             ) : user ? (
                               <Link
                                 href={`/vocab/${test.id}`}
+                                onClick={() => prepareVocabRetake(user.id, test.id)}
                                 className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-4 py-1 text-xs font-semibold text-white transition-colors hover:bg-indigo-600"
                               >
                                 <span>

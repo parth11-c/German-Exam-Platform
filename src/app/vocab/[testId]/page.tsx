@@ -11,5 +11,5 @@ export default async function VocabTestPage(props: {
   if (!getVocabTestById(testId)) {
     notFound();
   }
-  return <VocabExamClient testId={testId} />;
+  return <VocabExamClient key={testId} testId={testId} />;
 }

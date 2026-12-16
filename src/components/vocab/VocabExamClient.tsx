@@ -24,8 +24,11 @@ import { syncVocabMarkToClerk } from '@/lib/clerk-marks-sync';
 import { useIsHydrated } from '@/lib/local-store-utils';
 import {
   createLocalVocabAttempt,
+  getLocalVocabAttemptById,
   saveLocalVocabAttemptProgress,
   submitLocalVocabAttempt,
+  VOCAB_RETAKE_EVENT,
+  VOCAB_RETAKE_STORAGE_KEY,
 } from '@/lib/vocab-attempts';
 import {
   formatVocabQuestionSentence,
@@ -76,6 +79,66 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
   useEffect(() => {
     flaggedRef.current = flaggedIds;
   }, [flaggedIds]);
+
+  const resetExamSession = useCallback(() => {
+    submittedOnceRef.current = false;
+    setAttempt(null);
+    setAnswers({});
+    setFlaggedIds([]);
+    setCurrentIndex(0);
+    setSecondsLeft(0);
+    setShowSubmitModal(false);
+    setErrorMsg(null);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const retakeFlag = window.sessionStorage.getItem(VOCAB_RETAKE_STORAGE_KEY);
+        if (retakeFlag === testId) {
+          window.sessionStorage.removeItem(VOCAB_RETAKE_STORAGE_KEY);
+          resetExamSession();
+          return;
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+      if (attempt && getLocalVocabAttemptById(attempt.id)?.status === 'submitted') {
+        resetExamSession();
+      }
+    }, 0);
+
+    const handleResetEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ testId?: string }>).detail;
+      if (!detail?.testId || detail.testId === testId) {
+        try {
+          window.sessionStorage.removeItem(VOCAB_RETAKE_STORAGE_KEY);
+        } catch {
+          // Ignore
+        }
+        resetExamSession();
+      }
+    };
+
+    const handlePageRestore = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        resetExamSession();
+      } else if (
+        attempt &&
+        getLocalVocabAttemptById(attempt.id)?.status === 'submitted'
+      ) {
+        resetExamSession();
+      }
+    };
+
+    window.addEventListener(VOCAB_RETAKE_EVENT, handleResetEvent);
+    window.addEventListener('pageshow', handlePageRestore);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(VOCAB_RETAKE_EVENT, handleResetEvent);
+      window.removeEventListener('pageshow', handlePageRestore);
+    };
+  }, [attempt, resetExamSession, testId]);
 
   const finalizeAndSubmit = useCallback(() => {
     if (!attempt || submittedOnceRef.current) return;
@@ -185,12 +248,18 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
     setAnswers({});
     setFlaggedIds([]);
     setCurrentIndex(0);
+    setShowSubmitModal(false);
     setSecondsLeft(test.recommendedMinutes * 60);
     setAttempt(created);
   };
 
+  const activeAttemptRecord =
+    attempt && getLocalVocabAttemptById(attempt.id)?.status !== 'submitted'
+      ? attempt
+      : null;
+
   // Phase 1: Preflight start screen (clean restart, zero Resume buttons)
-  if (!attempt) {
+  if (!activeAttemptRecord) {
     return (
       <div
         lang={locale}
@@ -299,6 +368,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
     );
   }
 
+  const activeAttempt = activeAttemptRecord!;
   // Phase 2: Active Question Workspace
   const q = activeQuestion!;
   const selectedAns = answers[q.id];
@@ -322,7 +392,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
     if (isAnswered) return;
     const nextAnswers = { ...answers, [q.id]: optionId };
     setAnswers(nextAnswers);
-    saveLocalVocabAttemptProgress(attempt.id, { answers: nextAnswers });
+    saveLocalVocabAttemptProgress(activeAttempt.id, { answers: nextAnswers });
   };
 
   const handleToggleFlag = () => {
@@ -330,7 +400,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
       ? flaggedIds.filter((id) => id !== q.id)
       : [...flaggedIds, q.id];
     setFlaggedIds(nextFlagged);
-    saveLocalVocabAttemptProgress(attempt.id, {
+    saveLocalVocabAttemptProgress(activeAttempt.id, {
       flaggedQuestionIds: nextFlagged,
     });
   };
@@ -375,7 +445,7 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            {attempt.mode === 'strict' && (
+            {activeAttempt.mode === 'strict' && (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-bold tabular-nums ${
                   secondsLeft <= 120

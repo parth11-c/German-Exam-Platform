@@ -48,7 +48,23 @@ export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
 
   useEffect(() => {
     void exitFullscreenSafe();
-  }, []);
+    const timer = window.setTimeout(() => {
+      setIsStarting(false);
+      setErrorMsg('');
+    }, 0);
+    const handlePageRestore = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setIsStarting(false);
+        setRulesConfirmed(false);
+        setErrorMsg('');
+      }
+    };
+    window.addEventListener('pageshow', handlePageRestore);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pageshow', handlePageRestore);
+    };
+  }, [examId]);
 
   useEffect(() => {
     if (!hydrated || !isLoaded) return;

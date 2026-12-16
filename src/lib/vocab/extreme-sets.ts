@@ -5,8 +5,8 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
   {
     id: "vocab-extreme-01",
     orderNumber: 31,
-    cefrLevel: 'B1',
-    testType: 'extreme_important',
+    cefrLevel: "B1",
+    testType: "extreme_important",
     titleDe: "Extrem B1 1 · Konnektoren & komplexe Satzlogik",
     titleEn: "Extreme B1 1 · High-Stakes Exam Connectors & Logic",
     themeDe: "indem, damit, um...zu, falls, sofern, je...desto, sowohl...als auch, weder...noch",
@@ -26,7 +26,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "by (doing) / in that",
+              "by doing / in that",
               "Correct: „indem“ explains HOW / by what method something is achieved (verb goes to end).",
               "Richtig: „indem“ erklärt das Mittel oder die Methode (= dadurch, dass...)."
             ],
@@ -44,7 +44,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "because / since",
+              "because / given that",
               "Reason („because“) is „weil“ or „da“.",
               "Grund heißt „weil“."
             ]
@@ -65,13 +65,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "with it / using it",
+              "with it / by using it",
               "Watch out! With position 1/mid-clause (`Ich bin damit zufrieden`), „damit“ = with it; as a SUBORDINATING conjunction (verb at end!), „damit“ = so that (purpose)!",
               "Achtung Doppelrolle! Mit Verb am Ende („...sofort findest“) bedeutet „damit“ = „mit dem Ziel, dass / so that“!"
             ],
             [
               "b",
-              "so that / in order that (different subjects)",
+              "so that / in order that",
               "Correct: „damit + Nebensatz (Verb am Ende)“ states the goal/purpose when subjects differ („ich ... du“).",
               "Richtig: „damit“ leitet einen Zielsatz ein (meistens bei zwei verschiedenen Subjekten!)."
             ],
@@ -83,7 +83,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "while / during",
+              "while / at that time",
               "Time „while“ is „während“.",
               "Zeitgleich heißt „während“."
             ]
@@ -104,25 +104,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "without doing",
+              "without / not doing",
               "Without doing is „ohne ... zu“.",
               "Ohne etwas heißt „ohne ... zu“."
             ],
             [
               "b",
-              "instead of doing",
+              "instead / rather than",
               "Instead of is „anstatt ... zu“.",
               "Anstatt heißt „anstatt ... zu“."
             ],
             [
               "c",
-              "in order to (same subject)",
+              "in order to / so as to",
               "Correct: „um + ... + zu + Infinitiv“ expresses purpose when both clauses share the same subject.",
               "Richtig: „um ... zu + Infinitiv“ nennt das Ziel/den Zweck (bei gleichem Subjekt)."
             ],
             [
               "d",
-              "around / roughly",
+              "around / approximately",
               "Roughly is „ungefähr“.",
               "Etwa heißt „ungefähr“."
             ]
@@ -161,7 +161,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "in case / if (uncertain condition)",
+              "in case / if",
               "Correct: „falls“ (= wenn einmal / für den Fall, dass) introduces a possible condition.",
               "Richtig: „falls“ drückt eine mögliche Bedingung aus (= für den Fall, dass)."
             ]
@@ -182,13 +182,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "provided that / as long as / if",
+              "provided that / if",
               "Correct: „sofern“ is a formal B1 condition word (“provided that / on the condition that”).",
               "Richtig: „sofern“ = unter der Bedingung, dass / falls (oft in offiziellen Texten)."
             ],
             [
               "b",
-              "immediately / right away",
+              "immediately / at once",
               "Immediately is „sofort“ (`sofort` vs. `sofern`!).",
               "Vorsicht: „sofort“ = immediately, „sofern“ = provided that!"
             ],
@@ -221,13 +221,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "as soon as",
+              "as soon as / once",
               "As soon as is „sobald“ (`solange` vs. `sobald`!).",
               "Sobald = ZeitPUNKT, solange = ZeitDAUER!"
             ],
             [
               "b",
-              "as long as / while (duration)",
+              "as long as / while",
               "Correct: „solange“ covers the entire time period during which a condition holds.",
               "Richtig: „solange“ bezeichnet die gesamte Dauer bis zum Ende eines Zustands."
             ],
@@ -260,7 +260,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "as long as",
+              "as long as / while",
               "As long as is „solange“.",
               "Für Dauer nutzt man „solange“."
             ],
@@ -272,13 +272,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "as soon as (the very moment)",
+              "as soon as / once",
               "Correct: „sobald“ (= gleich wenn) marks the exact moment something finishes or starts.",
               "Richtig: „sobald“ nennt den genauen Zeitpunkt, ab dem sofort etwas passiert (`gleich danach`)."
             ],
             [
               "d",
-              "unless / except",
+              "unless / except if",
               "Except is „außer“.",
               "Ausgenommen heißt „außer“."
             ]
@@ -299,13 +299,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "from then on / ever since (a past point until now)",
+              "because / given that",
               "Since (causally = because) is „da / weil“; „seitdem“ ALWAYS means time since a starting point!",
               "Im Deutschen ist „seit / seitdem“ IMMER zeitlich (Grund = weil/da)!"
             ],
             [
               "b",
-              "after / later",
+              "after / afterwards",
               "After (finished action) is „nachdem“.",
               "Nach Abschluss heißt „nachdem“."
             ],
@@ -317,7 +317,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "since (time — from a past start up to now)",
+              "since / ever since",
               "Correct: „seitdem“ (or „seit“ as conjunction) expresses an ongoing action continuing from the past into the present (`Präsens`!).",
               "Richtig: „seitdem“ verbindet Vergangenheit und Gegenwart (`immer noch aktiv -> Präsens!`)."
             ]
@@ -338,13 +338,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "while / whereas (simultaneous OR contrast)",
+              "while / whereas",
               "Correct: „während“ = during/while (two things happening at the same time) OR contrast (“whereas”).",
               "Richtig: „während“ = zur selben Zeit (`während des Essens`) ODER Gegensatz zweier Gruppen (`während A..., ist B...`)."
             ],
             [
               "b",
-              "after / afterwards",
+              "after / later",
               "After is „nachdem“.",
               "Danach heißt „nachdem“."
             ],
@@ -356,7 +356,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "instead of",
+              "instead / rather",
               "Instead of is „anstatt“.",
               "Stattdessen heißt „anstatt“."
             ]
@@ -377,25 +377,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "earlier than / ago",
+              "earlier",
               "Ago is „vor“ + noun (`vor zwei Tagen`); clause „before“ is „bevor“!",
               "Vor Nomen (`vor 2 Tagen`) nutzt man `vor`; für ganze Nebensätze `bevor`!"
             ],
             [
               "b",
-              "before (clause)",
+              "before",
               "Correct: „bevor“ (= ehe) introduces the action that happens later (`Bevor du gehst...`).",
               "Richtig: „bevor“ leitet den Nebensatz ein (Gegenteil: nachdem!)."
             ],
             [
               "c",
-              "after / once",
+              "after",
               "After is „nachdem“.",
               "Danach heißt „nachdem“."
             ],
             [
               "d",
-              "besides / already",
+              "already",
               "Already is „bereits“.",
               "Schon heißt „bereits“."
             ]
@@ -416,25 +416,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "therefore / then",
+              "therefore",
               "Then/afterward (main clause!) is „danach“; subordinating conjunction = „nachdem“!",
               "Hauptsatz („danach fuhren wir“) vs. Nebensatz mit Verb am Ende („nachdem wir ... hatten“)!"
             ],
             [
               "b",
-              "because / since",
+              "because",
               "Because is „weil“.",
               "Weil heißt „weil“."
             ],
             [
               "c",
-              "after (preceding event — time shift!)",
+              "after",
               "Correct: „nachdem“ describes the earlier finished step (`Plusquamperfekt/Perfekt` + main clause in `Präteritum/Perfekt`).",
               "Richtig: „nachdem“ zeigt Vorzeitigkeit (was zuerst fertig war -> Plusquamperfekt `hatte/war + Partizip II`)!"
             ],
             [
               "d",
-              "during / while",
+              "during",
               "While is „während“.",
               "Während heißt „während“."
             ]
@@ -455,13 +455,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "both ... and",
+              "not only ... but also",
               "Both ... and is „sowohl ... als auch“.",
               "Beides heißt „sowohl ... als auch“."
             ],
             [
               "b",
-              "either ... or",
+              "whether ... or not",
               "Either ... or is „entweder ... oder“.",
               "Wahl heißt „entweder ... oder“."
             ],
@@ -473,7 +473,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "the (more) ... the (more/easier) (+ Komparativ!)",
+              "the more ... the more",
               "Correct: „je + Komparativ ... desto/umso + Komparativ“ expresses proportional growth.",
               "Richtig: „je + Komparativ (Verb hinten), desto + Komparativ (Verb sofort dahinter)!“"
             ]
@@ -494,7 +494,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "both ... and (as well as)",
+              "both ... and",
               "Correct: „sowohl A als auch B“ connects two positive elements (“both A and B”).",
               "Richtig: „sowohl ... als auch“ verbindet zwei gleichwertige positive Punkte (= und beide)."
             ],
@@ -512,7 +512,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "instead of ... rather",
+              "rather ... than",
               "Contrast is „nicht ... sondern“.",
               "Gegensatz heißt „nicht ... sondern“."
             ]
@@ -539,7 +539,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "neither ... nor (no extra `nicht`!)",
+              "neither ... nor",
               "Correct: „weder A noch B“ negates BOTH items (already negative — never add `kein` or `nicht`!).",
               "Richtig: „weder ... noch“ verneint beide Teile (= keines von beiden; ohne extra `nicht`)!"
             ],
@@ -578,19 +578,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "not only ... but also",
+              "whether ... or",
               "Not only ... but also is „nicht nur ... sondern auch“.",
               "Beide Punkte heißt „nicht nur ... sondern auch“."
             ],
             [
               "c",
-              "either ... or (choice of two)",
+              "either ... or",
               "Correct: „entweder A oder B“ presents two mutually exclusive alternatives.",
               "Richtig: „entweder ... oder“ zeigt eine Wahl zwischen zwei Möglichkeiten."
             ],
             [
               "d",
-              "on the one hand ... on the other hand",
+              "both ... and",
               "On the one/other hand is „einerseits ... andererseits“.",
               "Gegenüberstellung heißt „einerseits ... andererseits“."
             ]
@@ -611,7 +611,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "either ... or",
+              "whether ... or not",
               "Either ... or is „entweder ... oder“.",
               "Alternative heißt „entweder ... oder“."
             ],
@@ -623,7 +623,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "admittedly ... but",
+              "even though ... still",
               "Admittedly ... but is „zwar ... aber“.",
               "Einschränkung heißt „zwar ... aber“."
             ],
@@ -662,13 +662,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "instead of",
+              "instead of / in place of",
               "Instead of is „statt / anstatt“.",
               "Alternative heißt „statt“."
             ],
             [
               "d",
-              "during / while",
+              "during / in the course of",
               "During is „während“.",
               "Zeitgleich heißt „während“."
             ]
@@ -689,7 +689,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "despite / even though",
+              "despite / in spite of",
               "Despite is „trotz“.",
               "Gegensatz heißt „trotz“."
             ],
@@ -701,13 +701,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "instead of",
+              "instead of / rather than",
               "Instead of is „anstatt“.",
               "Stattdessen heißt „anstatt“."
             ],
             [
               "d",
-              "against / versus",
+              "against / opposed to",
               "Against is „gegen“.",
               "Gegen heißt „gegen“."
             ]
@@ -734,19 +734,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "although / despite",
+              "although / even though",
               "Although is „obwohl“.",
               "Gegensatz heißt „obwohl“."
             ],
             [
               "c",
-              "so that / with the result that (consequence)",
+              "so that / as a result",
               "Correct: „sodass“ expresses the factual result/consequence of the first clause.",
               "Richtig: „sodass“ nennt das tatsächliche Ergebnis / die logische Folge!"
             ],
             [
               "d",
-              "as soon as",
+              "as soon as / right when",
               "As soon as is „sobald“.",
               "Zeitpunkt heißt „sobald“."
             ]
@@ -767,25 +767,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "in order to",
+              "in order to / so as to",
               "In order to is „um ... zu“.",
               "Ziel heißt „um ... zu“."
             ],
             [
               "b",
-              "without (doing)",
+              "without / failing to",
               "Without doing is „ohne ... zu“.",
               "Ohne etwas zu tun heißt „ohne ... zu“."
             ],
             [
               "c",
-              "because of doing",
+              "because of / owing to",
               "Cause uses „weil“ or „wegen“.",
               "Grund heißt „weil“."
             ],
             [
               "d",
-              "instead of (doing something)",
+              "instead of / rather than",
               "Correct: „(an)statt ... zu + Infinitiv“ replaces an expected action with another.",
               "Richtig: „anstatt ... zu + Infinitiv“ drückt aus, dass man etwas anderes macht als erwartet!"
             ]
@@ -801,8 +801,8 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
   {
     id: "vocab-extreme-02",
     orderNumber: 32,
-    cefrLevel: 'B1',
-    testType: 'extreme_important',
+    cefrLevel: "B1",
+    testType: "extreme_important",
     titleDe: "Extrem B1 2 · Vertrag, Amt & Reklamation (Schlüsselwörter)",
     titleEn: "Extreme B1 2 · Hardest Contracts, Official Rules & Complaints",
     themeDe: "Pflicht, Anspruch, Ausnahme, Vorschrift, Ersatz, Mangel, Schaden, einhalten, vorlegen",
@@ -822,25 +822,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "duty / legal obligation / requirement",
+              "duty / obligation",
               "Correct: „die Pflicht“ (e.g. `Schulpflicht`, `Helmpflicht`, `verpflichtend`) = mandatory duty/obligation.",
               "Richtig: „die Pflicht“ = gesetzliche oder vertragliche Vorgabe, die man einhalten MUSS!"
             ],
             [
               "b",
-              "voluntary option",
+              "choice / free option",
               "Voluntary is „freiwillig“ (opposite!).",
               "Ohne Zwang heißt „freiwillig“."
             ],
             [
               "c",
-              "punishment / fine",
+              "penalty / fine",
               "Fine is „die Strafe“.",
               "Strafe heißt „Strafe“."
             ],
             [
               "d",
-              "permission / pass",
+              "permit / permission",
               "Permission is „die Erlaubnis“.",
               "Erlaubnis heißt „Erlaubnis“."
             ]
@@ -867,19 +867,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "entitlement / legal right / claim",
+              "entitlement / claim",
               "Correct: „Anspruch haben auf (+ Akk.)“ means having a legal or fair right to something (`hohe Ansprüche` = high expectations).",
               "Richtig: „Anspruch auf etwas haben“ = ein klares Recht oder Forderungsrecht auf eine Leistung haben!"
             ],
             [
               "c",
-              "announcement / speech",
+              "speech / announcement",
               "Speech is „die Ansprache“ (`Ansprache` vs. `Anspruch`!).",
               "Nicht verwechseln: „Ansprache“ = speech, „Anspruch“ = right/claim!"
             ],
             [
               "d",
-              "objection / complaint",
+              "objection / protest",
               "Complaint is „der Widerspruch“.",
               "Widerspruch heißt „Widerspruch“."
             ]
@@ -900,19 +900,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "admission / photo",
+              "admission / recording",
               "Admission/recording is „die Aufnahme“ (`Auf-nahme` vs. `Aus-nahme`!).",
               "RIESEN-VERWECHSLUNG! „Aufnahme“ = admission/photo, „Ausnahme“ = exception!"
             ],
             [
               "b",
-              "exit / way out",
+              "exit / escape route",
               "Exit is „der Ausgang“.",
               "Ausgang heißt „Ausgang“."
             ],
             [
               "c",
-              "exception (`ohne Ausnahme`)",
+              "exception / exemption",
               "Correct: „die Ausnahme“ = something excluded from the general rule (`ausnahmsweise` = as an exception).",
               "Richtig: „die Ausnahme“ = Abweichung von einer festen Regel (`keine Ausnahmen` = no exceptions!)."
             ],
@@ -957,7 +957,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "regulation / official rule",
+              "regulation / rule",
               "Correct: „die Vorschrift“ (from `vorschreiben` = prescribe/dictate) = official rule/regulation.",
               "Richtig: „die Vorschrift“ = verbindliche Regel (`Verkehrsvorschriften`, `Sicherheitsvorschriften`)!"
             ]
@@ -978,7 +978,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "purpose / aim (`zu diesem Zweck`)",
+              "purpose / goal",
               "Correct: „der Zweck“ = specific purpose or function (`zwecklos` = pointless).",
               "Richtig: „der Zweck“ = Absicht oder Verwendungsziel (`Welchen Zweck hat das?`)."
             ],
@@ -990,13 +990,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "doubt / skepticism",
+              "doubt / distrust",
               "Doubt is „der Zweifel“ (`Zweifel` vs. `Zweck`!).",
               "Zweifel = doubt; Zweck = purpose!"
             ],
             [
               "d",
-              "compulsion / force",
+              "force / coercion",
               "Force/compulsion is „der Zwang“.",
               "Zwang heißt „Zwang“."
             ]
@@ -1017,7 +1017,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "sentence / phrase",
+              "sentence / short phrase",
               "Look closely: „der Satz“ = sentence; „der ER-satz“ = replacement/substitute!",
               "Nicht wegen „-satz“ verwechseln: „Satz“ = sentence, „Er-satz“ = replacement (`Schienenersatzverkehr`)!"
             ],
@@ -1029,13 +1029,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "addition / bonus",
+              "addition / extra bonus",
               "Addition is „der Zusatz“ (`Zu-satz` vs. `Er-satz`!).",
               "Zusatz = addition; Ersatz = replacement!"
             ],
             [
               "d",
-              "deposit / fee",
+              "deposit / handling fee",
               "Deposit is „die Kaution“.",
               "Pfand/Kaution heißt „Kaution“."
             ]
@@ -1056,25 +1056,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "crowd / huge amount",
+              "crowd / large amount",
               "LOOK CLOSELY AT GENDER & LETTER: „die Menge“ (with `e`) = quantity/crowd; „der Mangel“ (with `a`) = defect/lack!",
               "RIESEN-FALLE! „die MEnge“ = large amount, „der MAngel“ = defect / shortage!"
             ],
             [
               "b",
-              "coat / jacket",
+              "coat / winter jacket",
               "Coat is „der Mantel“ (`Mantel` vs. `Mangel`!).",
               "Kleidungsstück heißt „Mantel“ (mit t)!"
             ],
             [
               "c",
-              "defect / flaw / shortage (`Mängel melden`)",
+              "defect / shortage",
               "Correct: „der Mangel“ (Plural: `die Mängel`) = fault/defect in a flat/product OR lack/shortage (`Zeitmangel`).",
               "Richtig: „der Mangel“ = Fehler/Defekt an Ware/Wohnung ODER das Fehlen von etwas (`Personalmangel`)."
             ],
             [
               "d",
-              "almond / nut",
+              "almond / tree nut",
               "Almond is „die Mandel“ (`Mandel` vs. `Mangel`!).",
               "Nuss heißt „Mandel“."
             ]
@@ -1095,7 +1095,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "pity / shame (`Schade!`)",
+              "pity / shame",
               "Wait: „Schade!“ (adjective) = Too bad / What a pity!; „DER Schaden“ (noun) = physical or financial damage!",
               "Unterschied: „Schade!“ = What a pity, aber „der Schaden (Plural: Schäden)“ = damage (z. B. Wasserschaden)!"
             ],
@@ -1113,7 +1113,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "damage / harm / loss",
+              "damage / harm",
               "Correct: „der Schaden“ (`Schäden`, `Wasserschaden`, `Schadensersatz`) = damage/harm.",
               "Richtig: „der Schaden“ = Beschädigung oder Verlust (`einen Schaden melden`)!"
             ]
@@ -1134,7 +1134,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "legal liability / responsibility",
+              "liability / legal duty",
               "Correct: „die Haftung“ (Verb: `haften für`) = legal/financial liability (`Keine Haftung!` on public signs).",
               "Richtig: „die Haftung“ = rechtliche Verantwortung / Schadensersatzpflicht (`Haftung übernehmen`)!"
             ],
@@ -1146,13 +1146,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "half / portion",
+              "half / equal portion",
               "Half is „die Hälfte“ (`Hälfte` vs. `Haftung`!).",
               "Hälfte = half; Haftung = liability!"
             ],
             [
               "d",
-              "hope / wish",
+              "hope / sincere wish",
               "Hope is „die Hoffnung“ (`Hoffnung` vs. `Haftung`!).",
               "Hoffnung = hope; Haftung = liability!"
             ]
@@ -1173,19 +1173,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "return shipment",
+              "return mail / shipment",
               "Return shipping of goods is „die Rücksendung“.",
               "Ware zurückschicken heißt „Rücksendung“!"
             ],
             [
               "b",
-              "refund / reimbursement (of money)",
+              "refund / reimbursement",
               "Correct: „die Rückerstattung“ (from `zurückerstatten`) = getting paid money back (`Erstattung`).",
               "Richtig: „die Rückerstattung“ = Geldrückzahlung durch Händler, Bahn oder Versicherung!"
             ],
             [
               "c",
-              "callback / return phone call",
+              "callback / return call",
               "Callback is „der Rückruf“.",
               "Zurückrufen heißt „Rückruf“."
             ],
@@ -1212,13 +1212,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "rental deposit",
+              "rental security deposit",
               "Deposit is „die Kaution“.",
               "Sicherheitssumme heißt „Kaution“."
             ],
             [
               "b",
-              "registration deadline",
+              "registration time limit",
               "Registration deadline is „Anmeldefrist“.",
               "Anmeldezeit heißt „Anmeldefrist“."
             ],
@@ -1230,7 +1230,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "probation period",
+              "employee probation period",
               "Probation period is „die Probezeit“.",
               "Testzeit im Job heißt „Probezeit“."
             ]
@@ -1251,25 +1251,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to turn a car around",
+              "to turn a car / reverse",
               "Turning a car around is „umkehren / wenden“ (without `sich ... an`)!",
               "Auto drehen = `wenden` (ohne sich/an); `sich an jemanden wenden` = contact/ask someone!"
             ],
             [
               "b",
-              "to avoid someone",
+              "to avoid / steer clear",
               "Avoid is „meiden“.",
               "Ausweichen heißt „meiden“."
             ],
             [
               "c",
-              "to complain loudly",
+              "to complain / yell out",
               "Complain is „sich beschweren“.",
               "Schimpfen heißt „sich beschweren“."
             ],
             [
               "d",
-              "to turn to / contact someone (for help/info)",
+              "to turn to / contact",
               "Correct: „sich wenden an + Akk.“ (wandte/wendete sich an · hat sich gewandt/gewendet) = contact / reach out to someone.",
               "Richtig: „sich an jemanden wenden“ = jemanden gezielt um Rat, Hilfe oder Info bitten!"
             ]
@@ -1290,7 +1290,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to pay attention to / observe (a rule/notice)",
+              "to note / pay attention to",
               "Correct: „beachten“ = follow/keep in mind a rule, sign, or deadline (`Bitte beachten Sie!`).",
               "Richtig: „beachten“ = einen Hinweis lesen und sich danach richten (`Beachten Sie bitte...`)!"
             ],
@@ -1302,13 +1302,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to confirm / prove",
+              "to confirm / prove true",
               "Confirm is „bestätigen“.",
               "Bestätigen heißt „bestätigen“."
             ],
             [
               "d",
-              "to ignore / overlook",
+              "to ignore / look past",
               "Ignore is „ignorieren / übersehen“ (opposite!).",
               "Nicht sehen heißt „übersehen“."
             ]
@@ -1329,13 +1329,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to stop a bus",
+              "to stop / pull over",
               "Stop a bus is „anhalten“ (`an-halten` vs. `ein-halten`!).",
               "Bus stoppen = „anhalten“, Regeln/Termine erfüllen = „einhalten“!"
             ],
             [
               "b",
-              "to keep / stick to / meet (a promise, deadline, rule)",
+              "to comply with / meet",
               "Correct: „einhalten“ (hält ein · hielt ein · hat eingehalten) = comply with rules or keep deadlines/promises.",
               "Richtig: „einhalten“ = eine Abmachung, Frist, Regel oder Diät genau befolgen!"
             ],
@@ -1347,9 +1347,9 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to maintain / keep",
-              "Keep for yourself is „behalten“ (`be-halten`!).",
-              "Behalten = keep; einhalten = stick to (a rule/date)!"
+              "to break / violate",
+              "Break or violate a rule is „verletzen / brechen“ (`einhalten` means comply with!).",
+              "Gegen eine Regel verstoßen/brechen = „verletzen / brechen“ (`einhalten` = befolgen)!"
             ]
           ],
           "correct": "b",
@@ -1368,25 +1368,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to read aloud",
+              "to read aloud / recite",
               "Read aloud is „vorlesen“ (`vor-lesen` vs. `vor-legen`!).",
               "Laut vorlesen = „vorlesen“; Ausweis zeigen = „vorlegen“!"
             ],
             [
               "b",
-              "to postpone / move",
+              "to postpone / move back",
               "Postpone is „verlegen / verschieben“.",
               "Verschieben heißt „verschieben“."
             ],
             [
               "c",
-              "to present / submit (a document/ID for inspection)",
+              "to present / submit",
               "Correct: „vorlegen“ = officially show or submit documents (`einen Nachweis / Pass vorlegen`).",
               "Richtig: „vorlegen“ = ein amtliches Dokument zur Prüfung auf den Tisch legen / einreichen!"
             ],
             [
               "d",
-              "to put away",
+              "to put away / store",
               "Put away is „weglegen“.",
               "Wegräumen heißt „weglegen“."
             ]
@@ -1407,25 +1407,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to turn off a light",
+              "to turn off / shut off",
               "Turn off is „ausmachen / abstellen“.",
               "Ausschalten heißt „ausmachen“."
             ],
             [
               "b",
-              "to introduce someone",
+              "to introduce / greet",
               "Introduce is „vorstellen“ (`vor-stellen` vs. `aus-stellen`!).",
               "Vorstellen = introduce; ausstellen = issue a document / exhibit!"
             ],
             [
               "c",
-              "to deliver / ship",
+              "to deliver / ship out",
               "Deliver is „zustellen“.",
               "Ausliefern heißt „zustellen“."
             ],
             [
               "d",
-              "to issue (an official document) / exhibit (art)",
+              "to issue / exhibit",
               "Correct: „ausstellen“ = officially issue a certificate/visa/invoice OR display art (`die Ausstellung`).",
               "Richtig: „ausstellen“ = amtliche Bescheinigungen/Rechnungen erstellen ODER Kunst zeigen (`Ausstellung`)."
             ]
@@ -1446,13 +1446,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to make up / catch up on (something missed)",
+              "to make up / catch up on",
               "Correct: „nachholen“ = complete missed classes, exams, or sleep later on.",
               "Richtig: „nachholen“ = etwas Versäumtes (Unterricht, Prüfung, Schlaf) später noch erledigen!"
             ],
             [
               "b",
-              "to pick up a guest",
+              "to pick up / collect",
               "Pick up is „abholen“ (`ab-holen` vs. `nach-holen`!).",
               "Abholen = pick up; nachholen = make up missed work/exam!"
             ],
@@ -1464,7 +1464,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to relax / rest",
+              "to relax / take a rest",
               "Rest is „sich erholen“.",
               "Ausruhen heißt „sich erholen“."
             ]
@@ -1485,13 +1485,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to lock a door",
-              "Remember! Literally „die Tür abschließen“ = lock the door; in contracts/studies, it means conclude/complete!",
-              "„die Tür abschließen“ = zuschließen, aber bei Verträgen/Versicherung/Ausbildung = verbindlich starten oder fertig machen!"
+              "to copy / write down",
+              "Copy/write down is „abschreiben“ (`ab-schreiben` vs. `ab-schließen`!).",
+              "Abschreiben (`ab-schreiben`) vs. abschließen (`ab-schließen`)!"
             ],
             [
               "b",
-              "to take out (insurance/contract) / finish (school/training) / lock",
+              "to conclude / finish",
               "Correct: „abschließen“ (schloss ab · abgeschlossen) = sign/take out a contract (`Vertrag abschließen`), complete a degree (`Abschluss`), OR lock a door.",
               "Richtig: „einen Vertrag / eine Versicherung abschließen“ = unterschreiben; `eine Ausbildung abschließen` = beenden!"
             ],
@@ -1503,7 +1503,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to unlock / open",
+              "to unlock / open up",
               "Unlock is „aufschließen“.",
               "Aufmachen heißt „aufschließen“."
             ]
@@ -1530,13 +1530,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "to repair / fix",
+              "to repair / fix up",
               "Repair is „reparieren“.",
               "Reparieren heißt „reparieren“."
             ],
             [
               "c",
-              "to complain formally / make a warranty claim (about faulty goods)",
+              "to complain / make claim",
               "Correct: „reklamieren“ (`die Reklamation`) = formally complain about defective goods/service and request repair/refund.",
               "Richtig: „reklamieren“ = eine fehlerhafte Ware oder Leistung beim Verkäufer beanstanden (`Reklamation`)!"
             ],
@@ -1563,13 +1563,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to reject / deny",
+              "to reject / turn down",
               "Reject is „ablehnen“ (exact opposite!).",
               "Ablehnen ist das Gegenteil (`ablehnen`)."
             ],
             [
               "b",
-              "to apply for",
+              "to apply for / request",
               "Apply for is „beantragen“ (you `beantragen`, the boss/office `genehmigt`!).",
               "Du „beantragst“ etwas -> das Amt/der Chef „genehmigt“ es!"
             ],
@@ -1581,7 +1581,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to approve / authorize / grant",
+              "to approve / authorize",
               "Correct: „genehmigen“ (`die Genehmigung`) = officially approve a request, leave, or building permit.",
               "Richtig: „genehmigen“ = einen Antrag offiziell erlauben / bewilligen (`die Genehmigung`)!"
             ]
@@ -1597,8 +1597,8 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
   {
     id: "vocab-extreme-03",
     orderNumber: 33,
-    cefrLevel: 'B1',
-    testType: 'extreme_important',
+    cefrLevel: "B1",
+    testType: "extreme_important",
     titleDe: "Extrem B1 3 · Die 20 gefährlichsten Verwechslungen",
     titleEn: "Extreme B1 3 · Deadliest B1 Traps & Look-Alikes",
     themeDe: "eigentlich vs aktuell, erleben vs ergeben, enthalten vs erhalten, Bedingung vs Bedienung",
@@ -1618,7 +1618,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to govern / rule (a country/state)",
+              "to govern / rule over",
               "Correct: „regieren“ (only 1 `a`-less syllable: `re-gieren`, `die Regierung`) = govern/rule; whereas `re-a-gieren` = react!",
               "Richtig: „regieren“ (ohne a -> `die Regierung`) = ein Land führen; „reAgieren“ = antworten/reagieren!"
             ],
@@ -1636,7 +1636,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to reign / rain",
+              "to rain / pour down",
               "Rain is „regnen“.",
               "Regnen heißt „regnen“."
             ]
@@ -1657,25 +1657,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to include / contain inside",
+              "to include / contain",
               "Watch the second letter! `enThalten` = contain/include; `erhalten` = receive/get!",
               "Präfix-Falle! `enThalten` (mit t) = be included/contain; `erhalten` = bekommen/receive!"
             ],
             [
               "b",
-              "to receive / get (formal synonym for `bekommen`)",
+              "to receive / obtain",
               "Correct: „erhalten“ (erhält · erhielt · hat erhalten) = formally receive (`eine Antwort erhalten`).",
               "Richtig: „erhalten“ = bekommen (formelles Wort in Briefen & E-Mails)!"
             ],
             [
               "c",
-              "to keep / maintain only",
+              "to pause / hold back",
               "Note: „erhalten“ can also mean preserve (`Gesundheit erhalten`), while in bookings/emails it ALWAYS means receive!",
               "In Buchungen & E-Mails heißt „erhalten“ immer „bekommen / zugesandt kriegen“!"
             ],
             [
               "d",
-              "to stop / pause",
+              "to stop / stand still",
               "Stop is „anhalten“.",
               "Stoppen heißt „anhalten“."
             ]
@@ -1708,13 +1708,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "service / waitstaff (or device operation)",
+              "service / operation",
               "Correct: „die Bedienung“ (from `bedienen` = serve / operate a machine, e.g. `Bedienungsanleitung` = user manual!).",
               "Richtig: „die Bedienung“ = Kellner/Service im Lokal ODER Nutzung eines Geräts (`Bedienungsanleitung`)!"
             ],
             [
               "d",
-              "decision / choice",
+              "decision / free choice",
               "Decision is „die Entscheidung“.",
               "Entscheidung heißt „Entscheidung“."
             ]
@@ -1741,19 +1741,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "written permission",
+              "permit / permission",
               "Permission is „die Erlaubnis“ (`Erlaubnis`!).",
               "Erlaubnis = permission; Erlebnis = experience!"
             ],
             [
               "c",
-              "income / salary",
+              "income / monthly pay",
               "Income is „das Einkommen“.",
               "Einkommen heißt „Einkommen“."
             ],
             [
               "d",
-              "experience / memorable event",
+              "experience / event",
               "Correct: „das Erlebnis“ (from `erleben` = live through) = memorable personal experience.",
               "Richtig: „das Erlebnis“ = etwas Besonderes, das man persönlich erlebt hat!"
             ]
@@ -1774,19 +1774,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "talk / lecture / presentation",
+              "lecture / presentation",
               "Correct: „der Vortrag (Vorträge)“ (`einen Vortrag halten`) = spoken presentation/talk.",
               "Richtig: „der Vortrag“ (`o`! von `vortragen`) = ein Referat oder eine Rede vor Publikum!"
             ],
             [
               "b",
-              "legal contract / agreement",
+              "contract / agreement",
               "Contract is „der VErtrag“ (with `e`, not `o`!)!",
               "RIESEN-VOKAL-FALLE! `VErtrag` (mit e) = contract; `VOrtrag` (mit o) = presentation/talk!"
             ],
             [
               "c",
-              "membership fee / article",
+              "dues / news article",
               "Fee/article is „der BEItrag“!",
               "`BEItrag` = contribution/article; `VOrtrag` = talk/lecture!"
             ],
@@ -1813,25 +1813,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "job application",
+              "job application / CV",
               "Job application is „die BEwerbung“!",
               "Bewerbung (mit `Be-` ohne `t`!) = job application!"
             ],
             [
               "b",
-              "review / rating / evaluation",
+              "review / evaluation",
               "Correct: „die Bewertung“ (from `der Wert` / `bewerten`) = review/score/rating.",
               "Richtig: „die Bewertung“ = Urteil / Sterne-Bewertung / Note!"
             ],
             [
               "c",
-              "advertising / commercial",
+              "advert / commercial",
               "Advertising is „die Werbung“!",
               "Werbung = ads/commercials!"
             ],
             [
               "d",
-              "explanation / statement",
+              "statement / remark",
               "Explanation is „die Erklärung“.",
               "Erklärung heißt „Erklärung“."
             ]
@@ -1852,25 +1852,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "instruction / notice / tip",
+              "notice / tip",
               "Instruction/tip is „der HINweis“.",
               "Tipp/Anweisung heißt „Hinweis“."
             ],
             [
               "b",
-              "receipt / proof document",
+              "receipt / slip",
               "Status certificate/document is „der NACHweis“ (whereas `Beweis` = evidence proving truth/guilt!).",
               "Hinweis = hint/notice, Beweis = evidence/proof!"
             ],
             [
               "c",
-              "proof / evidence (`beweisen`)",
+              "proof / evidence",
               "Correct: „der Beweis“ (Verb: `beweisen` -> `bewies · bewiesen`) = hard proof or evidence.",
               "Richtig: „der Beweis“ = sicherer Beleg für eine Tatsache (`beweisen`)!"
             ],
             [
               "d",
-              "white color / wisdom",
+              "wisdom / white",
               "White is „weiß“ (`weiß` vs. `Beweis`!).",
               "Farbe heißt „weiß“."
             ]
@@ -1897,19 +1897,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "to send away",
+              "to send away / mail",
               "Send away is „verschicken“.",
               "Wegschicken heißt „verschicken“."
             ],
             [
               "c",
-              "to turn around",
+              "to turn around / spin",
               "Turn around is „sich umdrehen“.",
               "Umdrehen heißt „umdrehen“."
             ],
             [
               "d",
-              "to waste / squander (money, time, water)",
+              "to waste / squander",
               "Correct: „verschwenden“ (regular: `verschwendete · verschwendet`) = waste resources (`die Verschwendung`).",
               "Richtig: „verschwenden“ = unnötig verbrauchen (Zeit, Geld, Strom, Wasser)!"
             ]
@@ -1930,25 +1930,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to replace / substitute / compensate",
+              "to replace / substitute",
               "Correct: „ersetzen“ (`er-setzen`, `ersetzte · hat ersetzt`) = replace something/someone (`der Ersatz`).",
               "Richtig: „ersetzen“ = an die Stelle von etwas treten / austauschen (`Ersatz`)!"
             ],
             [
               "b",
-              "to translate into another language",
+              "to translate / interpret",
               "Translate is „ÜBERsetzen“ (`über-setzen` vs. `er-setzen`!).",
               "Präfix-Falle! „ÜBERsetzen“ = translate; „ERsetzen“ = replace!"
             ],
             [
               "c",
-              "to sit down across",
+              "to sit across / move",
               "Sit down is „sich setzen“.",
               "Hinsetzen heißt „sich setzen“."
             ],
             [
               "d",
-              "to pass / overtake",
+              "to pass by / overtake",
               "Overtake is „überholen“.",
               "Überholen heißt „überholen“."
             ]
@@ -1969,25 +1969,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to stay overnight",
+              "to stay / sleep over",
               "Stay overnight is „übernachten“.",
               "Schlafen heißt „übernachten“."
             ],
             [
               "b",
-              "to exaggerate / overdo it",
+              "to exaggerate / overdo",
               "Correct: „übertreiben“ (`übertrieb · hat übertrieben`) = make something sound bigger/worse than it really is.",
               "Richtig: „übertreiben“ = maßlos vergrößern (`übertrieben` = exaggerated)!"
             ],
             [
               "c",
-              "to overtake a car",
+              "to overtake / pass",
               "Overtake is „überholen“.",
               "Auto überholen heißt „überholen“."
             ],
             [
               "d",
-              "to convince",
+              "to convince / persuade",
               "Convince is „überzeugen“.",
               "Überzeugen heißt „überzeugen“."
             ]
@@ -2008,25 +2008,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to miss a train or deadline",
+              "to miss a train / be late",
               "RIESIGE ENGLISCH-FALLE! „I miss the bus“ = `verpassen`; „I miss my friends“ = `vermissen`!",
               "KLASSISCHER ENGLISCH-FEHLER! Zug/Termin = `verpassen`; Person/Heimat emotional = `vermissen`!"
             ],
             [
               "b",
-              "to measure wrongly",
+              "to measure wrong / misread",
               "Measure wrongly is „sich vermessen“.",
               "Falsch messen heißt „sich vermessen“."
             ],
             [
               "c",
-              "to miss emotionally (person/home) / notice sth gone",
+              "to miss someone / feel loss",
               "Correct: „vermissen“ = emotionally miss someone (`Ich vermisse dich`) or notice an object is missing (`Geldbeutel vermisst`).",
               "Richtig: „vermissen“ = jemandes Nähe schmerzlich wünschen oder merken, dass etwas fehlt!"
             ],
             [
               "d",
-              "to cancel / forbid",
+              "to cancel / forbid entry",
               "Forbid is „verbieten“.",
               "Verbieten heißt „verbieten“."
             ]
@@ -2059,13 +2059,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to discuss peacefully",
+              "to discuss / debate",
               "Discuss is „besprechen“.",
               "Besprechen heißt „besprechen“."
             ],
             [
               "d",
-              "to contradict / disagree with (+ Dativ)",
+              "to contradict / oppose",
               "Correct: „jemandem widersprechen“ (widerspricht · widersprach · hat widersprochen) = contradict/disagree (`der Widerspruch`).",
               "Richtig: „widersprechen“ (+ Dativ!) = eine gegenteilige Meinung vertreten (`Widerspruch einlegen`)!"
             ]
@@ -2086,25 +2086,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to arrange / agree on (or turn off a light / matter: `Macht nichts aus!`)",
+              "to arrange / turn off",
               "Correct: „ausmachen“ = arrange a time/date (`einen Termin ausmachen`), switch off (`Licht ausmachen`), or matter (`Macht es dir etwas aus?`).",
               "Richtig: „ausmachen“ = vereinbaren (`Termin`), ausschalten (`Licht`) oder stören (`Das macht mir nichts aus!`)!"
             ],
             [
               "b",
-              "to open / unlock",
+              "to open up / unlock",
               "Open is „aufmachen“ (`auf-` vs. `aus-`!).",
               "Öffnen heißt „aufmachen“."
             ],
             [
               "c",
-              "to take off clothes",
+              "to take off / undress",
               "Take off is „ausziehen“.",
               "Kleidung ausziehen heißt „ausziehen“."
             ],
             [
               "d",
-              "to clean up",
+              "to clean up / tidy",
               "Clean is „sauber machen“.",
               "Putzen heißt „sauber machen“."
             ]
@@ -2125,25 +2125,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "at the moment / currently",
+              "currently / right now",
               "Currently is „aktuell / momentan“.",
               "Momentan heißt „aktuell“."
             ],
             [
               "b",
-              "actually / really / in truth",
+              "actually / in truth",
               "Correct: „eigentlich“ (like „tatsächlich“) = actually / originally (“actually, I wanted to...”).",
               "Richtig: „eigentlich“ = im Grunde genommen / ursprünglich („actually“)!"
             ],
             [
               "c",
-              "especially / particularly",
+              "especially / mainly",
               "Especially is „besonders“.",
               "Vor allem heißt „besonders“."
             ],
             [
               "d",
-              "usually / mostly",
+              "usually / most often",
               "Usually is „meistens“.",
               "Meistens heißt „meistens“."
             ]
@@ -2164,25 +2164,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to walk around a building",
+              "to stroll / walk past",
               "Notice the separation: `geht ... MIT ihnen UM` = deals with/treats them! Inseparable `umGEHEN` = bypass/avoid.",
               "Trennbares `mit jemandem umgehen` = jemanden behandeln / mit etwas klarkommen!"
             ],
             [
               "b",
-              "to move to a new apartment",
+              "to move house / relocate",
               "Move apartments is „umziehen“.",
               "Wohnung wechseln heißt „umziehen“."
             ],
             [
               "c",
-              "to deal with / treat / handle (`mit + Dativ`)",
+              "to deal with / handle",
               "Correct: „mit jemandem/etwas umgehen“ (`ging um · ist umgegangen`) = handle/treat/cope with.",
               "Richtig: „mit Menschen/Stress umgehen“ = richtig behandeln oder klarkommen (`der Umgang`)."
             ],
             [
               "d",
-              "to turn around",
+              "to turn around / spin",
               "Turn around is „umkehren“.",
               "Zurückgehen heißt „umkehren“."
             ]
@@ -2203,25 +2203,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to extend / make longer",
+              "to extend / lengthen",
               "WATCH THE UMLAUT `ä`! `verlÄngern` = make longer/extend; `verlAngen` (with `a`) = demand/charge!",
               "RIESEN-UMLAUT-FALLE! `verlÄngern` (mit ä) = extend; `verlAngen` (mit a) = demand/charge!"
             ],
             [
               "b",
-              "to arrive / get to",
+              "to arrive at / reach",
               "Arrive/get somewhere is „gelangen“ (`ge-langen` vs. `ver-langen`!).",
               "Nicht verwechseln: „gelangen“ = reach/arrive; „verlangen“ = demand/charge!"
             ],
             [
               "c",
-              "to apologize / excuse",
+              "to excuse / apologize",
               "Apologize is „sich entschuldigen“.",
               "Entschuldigen heißt „entschuldigen“."
             ],
             [
               "d",
-              "to demand / ask for / charge (a price)",
+              "to demand / charge",
               "Correct: „verlangen“ (= fordern) = demand rights/answers OR charge a fee/price.",
               "Richtig: „verlangen“ = nachdrücklich fordern oder einen bestimmten Preis berechnen!"
             ]
@@ -2242,25 +2242,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to decide officially / resolve",
+              "to decide / resolve",
               "Correct: „beschließen“ (`beschloss · hat beschlossen`) = officially decide (`der Beschluss`).",
               "Richtig: „beschließen“ = einen gemeinsamen Entschluss fassen (`eine Maßnahme beschließen`)!"
             ],
             [
               "b",
-              "to lock a building",
+              "to lock / close down",
               "Lock a door is „abschließen“ (`ab-schließen` vs. `be-schließen`!).",
               "Tür zuschließen = `abschließen`; offiziell entscheiden = `beschließen`!"
             ],
             [
               "c",
-              "to finish school",
+              "to connect / join",
               "Finish school is „abschließen“.",
               "Schule beenden heißt „abschließen“."
             ],
             [
               "d",
-              "to shoot / fire",
+              "to shoot / fire off",
               "Shoot is „schießen“.",
               "Schießen heißt „schießen“."
             ]
@@ -2281,25 +2281,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to guess only",
+              "to guess / suppose",
               "Guess (or advise informally with Dativ) is `raten` (`rät · riet · geraten`); `jemanden (Akk.) beraten` = give professional advice!",
               "Raten = guess/advise; beraten (+ Akkusativ!) = professionell beraten (`die Beratung`)!"
             ],
             [
               "b",
-              "to advise / consult (`die Beratung`)",
+              "to advise / consult",
               "Correct: „jemanden beraten“ (`berät · beriet · hat beraten`) = give expert/personal advice (`Kundenberatung`).",
               "Richtig: „beraten“ = kompetenten Rat geben (`Beratungsstelle` = advice center)!"
             ],
             [
               "c",
-              "to fry / roast",
+              "to fry / pan roast",
               "Roast/fry is „braten“ (`braten` vs. `beraten`!).",
               "FLEISCH-FALLE! „braten“ (ohne `e`!) = fry/roast; „beraten“ = advise!"
             ],
             [
               "d",
-              "to bet / gamble",
+              "to bet / gamble on",
               "Bet is „wetten“.",
               "Wetten heißt „wetten“."
             ]
@@ -2320,19 +2320,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to apply for a job",
+              "to apply for / seek",
               "Apply for a job is `sich BEwerben` (`um/bei`); `erwerben` (without `be-`) means acquire/purchase!",
               "Präfix-Falle! `sich BEwerben` = apply for a job; `ERwerben` = acquire/gain/buy!"
             ],
             [
               "b",
-              "to advertise on TV",
+              "to advertise / air",
               "Advertise is `werben` (`Werbung`).",
               "Werbung machen heißt `werben`."
             ],
             [
               "c",
-              "to acquire / gain / purchase",
+              "to acquire / purchase",
               "Correct: „erwerben“ (`erwirbt · erwarb · hat erworben`) = acquire skills/a ticket/property (`der Erwerb`).",
               "Richtig: „erwerben“ = Kenntnisse, einen Führerschein oder Eigentum offiziell bekommen/kaufen!"
             ],
@@ -2359,7 +2359,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to spend money",
+              "to spend / pay out",
               "Spend money is „AUSgeben“ (`aus-` vs. `auf-`!).",
               "Geld zahlen = „ausgeben“; kapitulieren/Paket schicken = „aufgeben“!"
             ],
@@ -2371,13 +2371,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to hand out / distribute",
+              "to hand out / pass out",
               "Distribute is „austeilen“.",
               "Verteilen heißt „austeilen“."
             ],
             [
               "d",
-              "to give up / quit (or drop off mail/order)",
+              "to give up / drop off",
               "Correct: „aufgeben“ (`gibt auf · gab auf · aufgegeben`) = give up (`Gib nicht auf!`), mail a letter/luggage, or place an order/ad.",
               "Richtig: „aufgeben“ = die Hoffnung/ein Ziel beenden (`nicht aufgeben!`) ODER ein Paket/eine Anzeige aufgeben!"
             ]
@@ -2393,8 +2393,8 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
   {
     id: "vocab-extreme-04",
     orderNumber: 34,
-    cefrLevel: 'B1',
-    testType: 'extreme_important',
+    cefrLevel: "B1",
+    testType: "extreme_important",
     titleDe: "Extrem B1 4 · Lesen Teil 2 & Meinungs-Wortschatz (Oberes B1)",
     titleEn: "Extreme B1 4 · Advanced B1 Reading, Opinion & Media Verbs",
     themeDe: "sich weigern, sich leisten, bevorzugen, feststellen, betonen, scheitern, senken, steigern, umsetzen",
@@ -2414,7 +2414,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to refuse / decline firmly",
+              "to refuse / decline",
               "Correct: „sich weigern (+ zu + Inf.)“ means strictly refusing to do something.",
               "Richtig: „sich weigern“ = kategorisch Nein sagen und etwas nicht tun wollen!"
             ],
@@ -2426,7 +2426,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to apologize",
+              "to apologize / excuse",
               "Apologize is „sich entschuldigen“.",
               "Entschuldigen heißt „sich entschuldigen“."
             ],
@@ -2453,19 +2453,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to borrow / lend",
+              "to borrow / lend out",
               "Borrow is „sich leihen“ (`leihen` vs. `sich leisten`!).",
               "Vorsicht: „sich leihen“ = borrow, „sich (Dat.) leisten“ = afford!"
             ],
             [
               "b",
-              "to afford (`sich etwas leisten`)",
+              "to afford / pay for",
               "Correct: „sich (Dativ) etwas leisten“ = be able to afford financially (`Wir können uns keinen Urlaub leisten`).",
               "Richtig: „sich etwas leisten können“ = genug Geld haben, um etwas zu bezahlen!"
             ],
             [
               "c",
-              "to guide / lead",
+              "to guide / lead on",
               "Guide/lead is „leiten“ (`leiten` vs. `leisten`!).",
               "Führen heißt „leiten“."
             ],
@@ -2537,19 +2537,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "to cancel / stop",
+              "to cancel / shut down",
               "Cancel is „absagen“.",
               "Absagen heißt „absagen“."
             ],
             [
               "c",
-              "to introduce someone",
+              "to introduce / present",
               "Introduce is „vorstellen“.",
               "Vorstellen heißt „vorstellen“."
             ],
             [
               "d",
-              "to find out / determine / notice (a fact)",
+              "to find out / determine",
               "Correct: „feststellen“ (trennbar: stellte fest · hat festgestellt) = notice, establish, or find out through checking.",
               "Richtig: „feststellen“ = durch Prüfung erkennen oder bemerken (`eine Studie stellt fest, dass...`)."
             ]
@@ -2570,25 +2570,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to emphasize / stress (a point)",
+              "to emphasize / stress",
               "Correct: „betonen“ (`betonte · hat betont`) = stress/highlight an important point (`die Betonung`).",
               "Richtig: „betonen“ = einen Punkt als besonders wichtig hervorheben!"
             ],
             [
               "b",
-              "to pour concrete",
+              "to pour concrete / pave",
               "Noun `der Beton` = concrete; verb `beTONen` (`der Ton` = tone!) = put stress/emphasis on words!",
               "Lustige Falle! `Beton` = concrete, aber Verb `betonen` = besonders unterstreichen (`Ton` = tone)!"
             ],
             [
               "c",
-              "to doubt / deny",
+              "to doubt / deny truth",
               "Doubt is „bezweifeln“.",
               "Bezweifeln heißt „bezweifeln“."
             ],
             [
               "d",
-              "to apologize",
+              "to apologize / say sorry",
               "Apologize is „entschuldigen“.",
               "Entschuldigen heißt „entschuldigen“."
             ]
@@ -2615,7 +2615,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "to criticize / find fault with",
+              "to criticize / fault",
               "Correct: „kritisieren“ (`hat kritisiert`) = express criticism (`die Kritik`).",
               "Richtig: „kritisieren“ = etwas negativ bewerten / Fehler ansprechen (`Kritik üben`)!"
             ],
@@ -2648,7 +2648,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to shine brightly",
+              "to shine / gleam bright",
               "Shine is „scheinen“.",
               "Leuchten heißt „scheinen“."
             ],
@@ -2660,13 +2660,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to fail / fall through (a plan/project)",
+              "to fail / fall through",
               "Correct: „scheitern (an + Dativ)“ (`ist gescheitert`!) = fail/collapse.",
               "Richtig: „scheitern“ = keinen Erfolg haben / nicht klappen (Perfekt mit SEIN: `ist gescheitert`)!"
             ],
             [
               "d",
-              "to shiver / freeze",
+              "to shiver / freeze up",
               "Freeze is „frieren“.",
               "Kalt haben heißt „frieren“."
             ]
@@ -2687,7 +2687,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to own / buy",
+              "to own / purchase",
               "Own is „besitzen“ (`eigen` = own, but `sich eignen für` = be suitable for = `geeignet sein`)!",
               "Falscher Rückschluss aus `eigen`! `sich eignen für` heißt immer `geeignet / passend sein für`!"
             ],
@@ -2705,7 +2705,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to be suitable / suited (for)",
+              "to be suited / fit",
               "Correct: „sich eignen für + Akk.“ = „geeignet sein für“ (ideal for/suited to).",
               "Richtig: „sich eignen für“ bedeutet „passend / gut nutzbar sein für jemanden oder etwas“!"
             ]
@@ -2765,25 +2765,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to grab together / touch",
+              "to grab / touch both",
               "Touch is „anfassen“.",
               "Berühren heißt „anfassen“."
             ],
             [
               "b",
-              "to summarize / sum up (`Zusammenfassung`)",
+              "to summarize / sum up",
               "Correct: „zusammenfassen“ = condense main points briefly (`die Zusammenfassung` = summary).",
               "Richtig: „zusammenfassen“ = das Wichtigste kurz auf den Punkt bringen (`Zusammenfassung`)!"
             ],
             [
               "c",
-              "to organize / join",
+              "to organize / join in",
               "Organize is „organisieren“.",
               "Planen heißt „organisieren“."
             ],
             [
               "d",
-              "to cancel / stop",
+              "to cancel / stop now",
               "Stop is „aufhören“.",
               "Beenden heißt „aufhören“."
             ]
@@ -2804,7 +2804,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to share / divide",
+              "to share / divide up",
               "Divide is „teilen“ / „verteilen“ (`Vor-teil` vs. `Ur-teil`!).",
               "Teilen = `teilen`; eine Meinung/Bewertung abgeben = `beurteilen` (`Urteil`)!"
             ],
@@ -2816,13 +2816,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to judge / assess / evaluate",
+              "to judge / evaluate",
               "Correct: „beurteilen“ (from `das Urteil` = judgment/verdict) = assess quality or judge a situation.",
               "Richtig: „beurteilen“ = eine Sache prüfen und ein Urteil / eine Bewertung abgeben (`die Beurteilung`)!"
             ],
             [
               "d",
-              "to complain about",
+              "to complain / object",
               "Complain is „sich beschweren“.",
               "Beklagen heißt „sich beschweren“."
             ]
@@ -2843,7 +2843,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to repeat / copy",
+              "to repeat / copy out",
               "Repeat is „wiederholen“.",
               "Wiederholen heißt „wiederholen“."
             ],
@@ -2861,7 +2861,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to prove / verify with documents (`der Nachweis`)",
+              "to prove / verify",
               "Correct: „nachweisen“ (`wies nach · hat nachgewiesen`) = prove officially with certificates/data (`der Nachweis`).",
               "Richtig: „nachweisen“ = durch Zeugnisse, Tests oder Fakten eindeutig belegen!"
             ]
@@ -2882,7 +2882,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to fear / worry (that sth bad will happen)",
+              "to fear / worry",
               "Correct: „befürchten“ (from `Furcht` = fear!) = worry/fear an unpleasant outcome (`die Befürchtung`).",
               "Richtig: „befürchten“ = Sorge haben, dass etwas Negatives passiert!"
             ],
@@ -2894,13 +2894,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to investigate / study",
+              "to study / probe",
               "Investigate is „erforschen“.",
               "Untersuchen heißt „erforschen“."
             ],
             [
               "d",
-              "to confirm / assure",
+              "to confirm / vow",
               "Assure is „versichern“.",
               "Zusagen heißt „versichern“."
             ]
@@ -2921,25 +2921,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to solve a puzzle",
+              "to solve / work out",
               "Solve a problem/puzzle is „lösen“ (without `aus-`)!",
               "Problem beheben = „lösen“; eine Reaktion/Krise starten = „auslösen“!"
             ],
             [
               "b",
-              "to trigger / spark / set off",
+              "to trigger / set off",
               "Correct: „auslösen“ = trigger an alarm, allergic reaction, debate, or crisis (`der Auslöser` = trigger).",
               "Richtig: „auslösen“ = eine Reaktion, Debatte, einen Alarm oder eine Allergie hervorrufen/starten!"
             ],
             [
               "c",
-              "to turn off / extinguish",
+              "to turn off / put out",
               "Extinguish/delete is „löschen“.",
               "Feuer/Daten entfernen heißt „löschen“."
             ],
             [
               "d",
-              "to choose / pick",
+              "to choose / pick out",
               "Choose is „auswählen“.",
               "Wählen heißt „auswählen“."
             ]
@@ -2960,7 +2960,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to sink down by itself (like a ship/prices falling)",
+              "to sink / drop alone",
               "Look carefully at the vowel! `sInken` (`sank · ist gesunken`) = drop on its own; `sEnken` (`senkte · hat gesenkt`) = actively lower something!",
               "PROFI-PAAR! `sInken` = von allein fallen (`Preise sinken`); `sEnken` = aktiv nach unten drücken (`Kosten senken`)!"
             ],
@@ -2972,13 +2972,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to lower / reduce (costs, speed, prices)",
+              "to lower / reduce",
               "Correct: „senken“ (`hat gesenkt`) = actively reduce prices, energy use, noise, or speed (`Kosten senken`).",
               "Richtig: „senken“ = Kosten, Preise, Tempo oder Verbrauch gezielt verringern!"
             ],
             [
               "d",
-              "to send / mail",
+              "to send / mail out",
               "Send is „senden“.",
               "Schicken heißt „senden“."
             ]
@@ -2999,7 +2999,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to rise / go up by itself",
+              "to rise / go up alone",
               "Go up on its own (`Preise steigen`) is „steigen“ (`stieg · gestiegen`); actively boost sth = „steigern“ (`steigerte`)!",
               "Wie `sinken/senken`: `Zahlen steigen` (von allein) vs. `Leistung steigern` (aktiv erhöhen)!"
             ],
@@ -3011,13 +3011,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to climb stairs",
+              "to climb / step up",
               "Climb stairs is „Treppen steigen“.",
               "Klettern heißt „steigen“."
             ],
             [
               "d",
-              "to increase / boost / enhance",
+              "to increase / boost",
               "Correct: „steigern“ (`hat gesteigert`) = actively increase quality, sales, motivation, or output (`die Steigerung`).",
               "Richtig: „steigern“ = Umsatz, Qualität oder Leistung gezielt verbessern/erhöhen!"
             ]
@@ -3038,13 +3038,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to limit / restrict / cut back on",
+              "to limit / restrict",
               "Correct: „einschränken“ (`die Einschränkung`) = reduce or put limits on usage, freedom, or consumption.",
               "Richtig: „einschränken“ = etwas begrenzen / weniger konsumieren oder erlauben (`die Einschränkung`)!"
             ],
             [
               "b",
-              "to lock into a cabinet",
+              "to lock up / enclose",
               "Notice `der Schrank` (cabinet) vs. `einschränken` (= restrict/limit)!",
               "Wortbild: `Schranke` (barrier) -> `einschränken` = Grenzen setzen = limit/restrict!"
             ],
@@ -3056,7 +3056,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "d",
-              "to completely forbid",
+              "to forbid / ban all",
               "Forbid totally is „verbieten“.",
               "Ganz untersagen heißt „verbieten“."
             ]
@@ -3077,25 +3077,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to change seats only",
+              "to switch seats / move",
               "Change seats is „sich umsetzen“ (reflexive)! Without `sich`, `ein Projekt / eine Idee umsetzen` = implement!",
               "Ohne `sich`: `Ideen/Pläne umsetzen` = praktisch ausführen/realisieren (`die Umsetzung`)!"
             ],
             [
               "b",
-              "to implement / put into practice (`eine Idee umsetzen`)",
+              "to implement / apply",
               "Correct: „umsetzen“ (`hat umgesetzt`) = turn plans, rules, or ideas into real action (`die Umsetzung`).",
               "Richtig: „umsetzen“ = Pläne, Maßnahmen oder Ideen in die Realität bringen!"
             ],
             [
               "c",
-              "to translate a book",
+              "to translate / render",
               "Translate is „übersetzen“.",
               "Übersetzen heißt „übersetzen“."
             ],
             [
               "d",
-              "to cancel a plan",
+              "to cancel / call off",
               "Cancel is „verwerfen / absagen“.",
               "Absagen heißt „absagen“."
             ]
@@ -3116,7 +3116,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "to put away",
+              "to put away / store",
               "Put away is „wegstellen“.",
               "Wegräumen heißt „wegstellen“."
             ],
@@ -3128,13 +3128,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to depict / show / represent (in a chart/text)",
+              "to depict / represent",
               "Correct: „darstellen“ (trennbar: stellt dar · dargestellt) = show, present, or represent (`die Darstellung`).",
               "Richtig: „darstellen“ = etwas bildlich zeigen, beschreiben oder ein Problem bedeuten (`eine Gefahr darstellen`)!"
             ],
             [
               "d",
-              "to manufacture goods",
+              "to make / manufacture",
               "Manufacture is „herstellen“ (`her-` vs. `dar-`!).",
               "Produzieren heißt „herstellen“; zeigen/repräsentieren heißt „darstellen“!"
             ]
@@ -3167,13 +3167,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "to work overtime",
+              "to work extra / toil",
               "Work overtime is „Überstunden machen“.",
               "Überstunden machen heißt „Überstunden machen“."
             ],
             [
               "d",
-              "to have an effect / impact on (`auf + Akk.`)",
+              "to impact / affect",
               "Correct: „sich auswirken auf + Akk.“ = affect/impact (`die Auswirkung` = impact/consequence).",
               "Richtig: „sich auswirken auf“ = eine bestimmte Wirkung oder Folge haben (`die Auswirkungen`)!"
             ]
@@ -3189,8 +3189,8 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
   {
     id: "vocab-extreme-05",
     orderNumber: 35,
-    cefrLevel: 'B1',
-    testType: 'extreme_important',
+    cefrLevel: "B1",
+    testType: "extreme_important",
     titleDe: "Extrem B1 5 · Ultimatives telc-B1 Meister-Finale",
     titleEn: "Extreme B1 5 · Ultimate telc B1 Mastery Capstone",
     themeDe: "Die 20 härtesten Prüfungsaufgaben: Konnektoren, Verben, Präpositionen & Fallstricke",
@@ -3411,19 +3411,19 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "b",
-              "proof document / verification certificate",
+              "proof / verification",
               "Correct: „-nachweis“ (Einkommensnachweis, Sprachnachweis) = official verification/proof document!",
               "Richtig: „Einkommensnachweis“ = offizielles Dokument zum Belegen des Einkommens!"
             ],
             [
               "c",
-              "rental contract",
+              "rental lease / deed",
               "Contract is „Mietvertrag“.",
               "Vertrag heißt „Mietvertrag“."
             ],
             [
               "d",
-              "advance deposit",
+              "advance fee / deposit",
               "Deposit is „Kaution“.",
               "Sicherheit heißt „Kaution“."
             ]
@@ -3444,25 +3444,25 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "exceptions / exemptions",
+              "exceptions / waivers",
               "Look at the second letter! `Ausnahme` = exception; `Aufnahme` (`Ton-/Videoaufnahme`) = recording / photo / admission!",
               "VERWECHSLUNGS-FALLE! `AUSnahme` = exception; `AUFnahme` = recording / photo!"
             ],
             [
               "b",
-              "exits / emergencies",
+              "exits / escape routes",
               "Exits is „Ausgänge“.",
               "Ausgänge heißt „Ausgänge“."
             ],
             [
               "c",
-              "recordings / shots / photos",
+              "recordings / photos",
               "Correct: „Aufnahmen“ (here `Ton- und Videoaufnahmen`) = audio/video recordings or photos.",
               "Richtig: „Aufnahmen“ = Fotos, Ton- oder Videoaufzeichnungen (auch: Aufnahme in einen Verein)!"
             ],
             [
               "d",
-              "entrance tickets",
+              "entry passes / tickets",
               "Tickets is „Eintrittskarten“.",
               "Karten heißt „Eintrittskarten“."
             ]
@@ -3600,7 +3600,7 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
           "options": [
             [
               "a",
-              "easy / relaxing",
+              "simple / effortless",
               "Relaxing is „entspannt“.",
               "Entspannt heißt „entspannt“."
             ],
@@ -3612,13 +3612,13 @@ export const VOCAB_EXTREME_SETS: VocabTestDefinition[] = [
             ],
             [
               "c",
-              "demanding / challenging / high-standard",
+              "demanding / rigorous",
               "Correct: „anspruchsvoll“ (`hohe Ansprüche`) = demanding/sophisticated/challenging (positive or high standard!).",
               "Richtig: „anspruchsvoll“ = erfordert hohes Können oder hat hohe Qualität/Erwartungen!"
             ],
             [
               "d",
-              "unfair / rude",
+              "unfair / impolite",
               "Rude is „unhöflich“.",
               "Unhöflich heißt „unhöflich“."
             ]

@@ -19,7 +19,10 @@ import {
 import { exitFullscreenSafe } from '@/lib/fullscreen';
 import { useIsHydrated } from '@/lib/local-store-utils';
 import { getScoreTier } from '@/lib/scoring';
-import { getLocalVocabAttemptById } from '@/lib/vocab-attempts';
+import {
+  getLocalVocabAttemptById,
+  prepareVocabRetake,
+} from '@/lib/vocab-attempts';
 import {
   evaluateVocabAnswers,
   formatVocabQuestionSentence,
@@ -212,6 +215,7 @@ export function VocabResultsClient({ attemptId }: VocabResultsClientProps) {
             <LanguageSelect id="vocab-results-language-select" />
             <Link
               href={`/vocab/${test.id}`}
+              onClick={() => prepareVocabRetake(user.id, test.id)}
               className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 text-xs font-semibold text-white whitespace-nowrap transition hover:bg-indigo-600"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

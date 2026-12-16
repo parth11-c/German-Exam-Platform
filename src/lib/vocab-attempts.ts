@@ -94,6 +94,40 @@ export function getLocalVocabAttemptById(
   return all.find((a) => a.id === attemptId) ?? null;
 }
 
+export const VOCAB_RETAKE_STORAGE_KEY = 'telc_vocab_retake_test_id';
+export const VOCAB_RETAKE_EVENT = 'telc-vocab-retake-reset';
+
+export function clearUserInProgressVocabAttempts(userId?: string | null): void {
+  if (!userId || typeof window === 'undefined') return;
+  const existing = safeReadJson<VocabAttemptRecord[]>(VOCAB_ATTEMPTS_KEY, []);
+  const remaining = existing.filter(
+    (rec) => !(rec.userId === userId && rec.status === 'in_progress')
+  );
+  if (remaining.length !== existing.length) {
+    writeAllVocabAttempts(remaining);
+  }
+}
+
+/**
+ * Prepares a clean vocabulary test retake by clearing stale in-progress
+ * attempts and signaling VocabExamClient to discard any cached answers/state.
+ */
+export function prepareVocabRetake(
+  userId: string | null | undefined,
+  testId: string
+): void {
+  clearUserInProgressVocabAttempts(userId);
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(VOCAB_RETAKE_STORAGE_KEY, testId);
+    window.dispatchEvent(
+      new CustomEvent(VOCAB_RETAKE_EVENT, { detail: { testId } })
+    );
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
 /**
  * Creates a fresh vocabulary test attempt and removes any stale in-progress
  * vocabulary attempts so tests always restart cleanly without Resume prompts.

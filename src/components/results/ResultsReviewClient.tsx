@@ -9,6 +9,7 @@ import {
   Cloud,
   Filter,
   Printer,
+  RotateCcw,
   Save,
 } from 'lucide-react';
 import type {
@@ -231,6 +232,13 @@ export function ResultsReviewClient({
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isEn ? 'Print / PDF' : 'Drucken / PDF'}</span>
             </button>
+            <Link
+              href={`/exam/${exam.id}/start`}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isEn ? 'Retake' : 'Wiederholen'}</span>
+            </Link>
             <Link
               href={`/telc/${category}`}
               className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-slate-950 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#CE1329]"
