@@ -31,6 +31,7 @@ import {
   VOCAB_DAILY_TESTS,
   VOCAB_EXTREME_TESTS,
   VOCAB_MEANING_TESTS,
+  VOCAB_PETRA_TESTS,
   VOCAB_TESTS,
   VOCAB_VERB_PREP_TESTS,
 } from '@/lib/vocab-bank';
@@ -121,6 +122,16 @@ export function VocabPortalClient() {
     [attempts, syncedVocabMarks, user]
   );
 
+  const petraProgress = useMemo(
+    () =>
+      computeVocabProgress(
+        VOCAB_PETRA_TESTS,
+        user ? attempts : [],
+        user ? syncedVocabMarks : {}
+      ),
+    [attempts, syncedVocabMarks, user]
+  );
+
   const practiceProgress = useMemo(
     () =>
       computeVocabProgress(
@@ -161,6 +172,10 @@ export function VocabPortalClient() {
     (sum, t) => sum + t.questions.length,
     0
   );
+  const totalPetraItems = VOCAB_PETRA_TESTS.reduce(
+    (sum, t) => sum + t.questions.length,
+    0
+  );
 
   const trackConfig: Record<
     VocabQuestionCategory,
@@ -198,6 +213,15 @@ export function VocabPortalClient() {
         : `${VOCAB_VERB_PREP_TESTS.length} Tests · ${totalVerbPrepItems} B1-Präpositionen, Kasus & wo-/da-Übungen`,
       progress: verbPrepProgress,
       tests: filterList(VOCAB_VERB_PREP_TESTS),
+    },
+    petra_book: {
+      tabLabel: `${isEn ? 'Petra Book' : 'Petra-Buch'} (${VOCAB_PETRA_TESTS.length})`,
+      title: isEn ? 'Petra Book Vocabulary' : 'Petra-Buch Wortschatz',
+      subtitle: isEn
+        ? `${VOCAB_PETRA_TESTS.length} tests · ${totalPetraItems} high-frequency B1 words directly from the Petra book`
+        : `${VOCAB_PETRA_TESTS.length} Tests · ${totalPetraItems} prüfungsrelevante B1-Wörter direkt aus dem Petra-Buch`,
+      progress: petraProgress,
+      tests: filterList(VOCAB_PETRA_TESTS),
     },
     extreme_important: {
       tabLabel: `${isEn ? 'Extreme B1' : 'Extrem B1'} (${VOCAB_EXTREME_TESTS.length})`,
@@ -345,12 +369,13 @@ export function VocabPortalClient() {
 
               {/* Track Tabs (No "All" option) & Search Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-slate-900/[0.06] bg-white p-1 shadow-2xs">
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-slate-900/[0.06] bg-white p-1 shadow-2xs sm:rounded-full">
                   {(
                     [
                       'daily_everyday',
                       'meaning_match',
                       'verb_preposition',
+                      'petra_book',
                       'extreme_important',
                     ] as const
                   ).map((key) => (

@@ -1,6 +1,7 @@
 import type {
   AttemptRecord,
   ExamCategory,
+  ExamPartId,
   OralScoreInput,
   ScoreSummary,
   SectionScoreDetail,
@@ -10,6 +11,69 @@ import type {
   WritingRubric,
 } from '@/types/exam';
 import { getCategorySpec } from './exam-categories';
+
+export function getExamPartMaxPoints(
+  content: TelcB1ExamContent
+): Record<ExamPartId, number> {
+  return {
+    lv1: content.lv1.items.length * 5,
+    lv2: content.lv2.items.length * 5,
+    lv3: content.lv3.items.length * 2.5,
+    sb1: content.sb1.items.length * 1.5,
+    sb2: content.sb2.items.length * 1.5,
+    hv1: content.hv1.items.length * 5,
+    hv2: content.hv2.items.length * 2.5,
+    hv3: content.hv3.items.length * 5,
+    sa: content.sa.leitpunkte.length <= 3 ? 27 : 45,
+  };
+}
+
+export function getExamCategoryPointSummary(
+  content: TelcB1ExamContent,
+  category: ExamCategory
+): {
+  partMaxPoints: Record<ExamPartId, number>;
+  maxPoints: number;
+  passThreshold: number;
+  readingLanguageMax: number;
+  listeningMax: number;
+  writingMax: number;
+} {
+  const partMaxPoints = getExamPartMaxPoints(content);
+  const spec = getCategorySpec(category);
+  const readingLanguageMax =
+    partMaxPoints.lv1 +
+    partMaxPoints.lv2 +
+    partMaxPoints.lv3 +
+    partMaxPoints.sb1 +
+    partMaxPoints.sb2;
+  const listeningMax =
+    partMaxPoints.hv1 + partMaxPoints.hv2 + partMaxPoints.hv3;
+  const writingMax = partMaxPoints.sa;
+  const maxPoints =
+    category === 'lesen'
+      ? partMaxPoints.lv1 + partMaxPoints.lv2 + partMaxPoints.lv3
+      : category === 'grammar'
+        ? partMaxPoints.sb1 + partMaxPoints.sb2
+        : category === 'listening'
+          ? listeningMax
+          : category === 'writing'
+            ? writingMax
+            : readingLanguageMax + listeningMax + writingMax;
+  const passThreshold =
+    maxPoints === spec.maxPoints
+      ? spec.passThreshold
+      : Math.round(maxPoints * 0.6 * 10) / 10;
+
+  return {
+    partMaxPoints,
+    maxPoints,
+    passThreshold,
+    readingLanguageMax,
+    listeningMax,
+    writingMax,
+  };
+}
 
 export type ScoreTier = 'low' | 'enough' | 'good';
 
@@ -291,10 +355,15 @@ export function analyzeB1Writing(
     wordCount >= prompt.targetWordsMin && wordCount <= prompt.targetWordsMax + 60;
 
   let aufgabenbewaeltigung = 0;
+  const totalBullets = Math.max(1, prompt.leitpunkte.length);
   if (wordCount >= 30) {
-    if (estimatedLeitpunkteHits >= 4 && wordCount >= 110) aufgabenbewaeltigung = 5;
-    else if (estimatedLeitpunkteHits >= 3 && wordCount >= 90) aufgabenbewaeltigung = 3.5;
-    else if (estimatedLeitpunkteHits >= 2 || wordCount >= 60) aufgabenbewaeltigung = 1.5;
+    if (estimatedLeitpunkteHits >= totalBullets && wordCount >= Math.min(110, prompt.targetWordsMin)) {
+      aufgabenbewaeltigung = 5;
+    } else if (estimatedLeitpunkteHits >= Math.max(1, totalBullets - 1) && wordCount >= Math.min(90, prompt.targetWordsMin - 15)) {
+      aufgabenbewaeltigung = 3.5;
+    } else if (estimatedLeitpunkteHits >= Math.min(2, totalBullets) || wordCount >= 60) {
+      aufgabenbewaeltigung = 1.5;
+    }
   }
 
   let kommunikativeGestaltung = 0;
@@ -447,7 +516,7 @@ export function computeTelcB1Score(
 
   const writingAnalysis = analyzeB1Writing(writingText, content.sa);
   const activeRubric = customRubric ?? writingAnalysis.suggestedRubric;
-  const schriftlicherAusdruckPoints = Math.min(
+  const rawSaPoints = Math.min(
     45,
     Math.max(
       0,
@@ -461,6 +530,22 @@ export function computeTelcB1Score(
     )
   );
 
+  // Per-part max points scale cleanly for both full exams (LV 75, SB 30, HV 75, SA 45 = 225)
+  // and official Klett Kurztests (60% length: LV 45, SB 18, HV 45, SA 27 = 135).
+  const lv1Max = content.lv1.items.length * 5;
+  const lv2Max = content.lv2.items.length * 5;
+  const lv3Max = content.lv3.items.length * 2.5;
+  const sb1Max = content.sb1.items.length * 1.5;
+  const sb2Max = content.sb2.items.length * 1.5;
+  const hv1Max = content.hv1.items.length * 5;
+  const hv2Max = content.hv2.items.length * 2.5;
+  const hv3Max = content.hv3.items.length * 5;
+  const saMax = content.sa.leitpunkte.length <= 3 ? 27 : 45;
+  const schriftlicherAusdruckPoints =
+    saMax === 45
+      ? rawSaPoints
+      : Math.round(rawSaPoints * (saMax / 45) * 10) / 10;
+
   const leseverstehenPoints = lv1Points + lv2Points + lv3Points;
   const sprachbausteinePoints = sb1Points + sb2Points;
   const hoerverstehenPoints = hv1Points + hv2Points + hv3Points;
@@ -471,6 +556,8 @@ export function computeTelcB1Score(
     sprachbausteinePoints +
     hoerverstehenPoints +
     schriftlicherAusdruckPoints;
+  const fullWrittenMax =
+    lv1Max + lv2Max + lv3Max + sb1Max + sb2Max + hv1Max + hv2Max + hv3Max + saMax;
 
   const focusTotalPoints =
     category === 'lesen'
@@ -483,8 +570,20 @@ export function computeTelcB1Score(
             ? schriftlicherAusdruckPoints
             : fullWrittenTotal;
 
-  const focusMaxPoints = spec.maxPoints;
-  const focusPassThreshold = spec.passThreshold;
+  const focusMaxPoints =
+    category === 'lesen'
+      ? lv1Max + lv2Max + lv3Max
+      : category === 'grammar'
+        ? sb1Max + sb2Max
+        : category === 'listening'
+          ? hv1Max + hv2Max + hv3Max
+          : category === 'writing'
+            ? saMax
+            : fullWrittenMax;
+  const focusPassThreshold =
+    focusMaxPoints === spec.maxPoints
+      ? spec.passThreshold
+      : Math.round(focusMaxPoints * 0.6 * 10) / 10;
 
   const writtenTotalPoints = focusTotalPoints;
   const writtenPassed = focusTotalPoints >= focusPassThreshold;
@@ -541,7 +640,7 @@ export function computeTelcB1Score(
       correctCount: lv1Correct,
       totalItems: content.lv1.items.length,
       pointsEarned: lv1Points,
-      maxPoints: 25,
+      maxPoints: lv1Max,
     },
     {
       id: 'lv2',
@@ -549,7 +648,7 @@ export function computeTelcB1Score(
       correctCount: lv2Correct,
       totalItems: content.lv2.items.length,
       pointsEarned: lv2Points,
-      maxPoints: 25,
+      maxPoints: lv2Max,
     },
     {
       id: 'lv3',
@@ -557,7 +656,7 @@ export function computeTelcB1Score(
       correctCount: lv3Correct,
       totalItems: content.lv3.items.length,
       pointsEarned: lv3Points,
-      maxPoints: 25,
+      maxPoints: lv3Max,
     },
     {
       id: 'sb1',
@@ -565,7 +664,7 @@ export function computeTelcB1Score(
       correctCount: sb1Correct,
       totalItems: content.sb1.items.length,
       pointsEarned: sb1Points,
-      maxPoints: 15,
+      maxPoints: sb1Max,
     },
     {
       id: 'sb2',
@@ -573,7 +672,7 @@ export function computeTelcB1Score(
       correctCount: sb2Correct,
       totalItems: content.sb2.items.length,
       pointsEarned: sb2Points,
-      maxPoints: 15,
+      maxPoints: sb2Max,
     },
     {
       id: 'hv1',
@@ -581,7 +680,7 @@ export function computeTelcB1Score(
       correctCount: hv1Correct,
       totalItems: content.hv1.items.length,
       pointsEarned: hv1Points,
-      maxPoints: 25,
+      maxPoints: hv1Max,
     },
     {
       id: 'hv2',
@@ -589,7 +688,7 @@ export function computeTelcB1Score(
       correctCount: hv2Correct,
       totalItems: content.hv2.items.length,
       pointsEarned: hv2Points,
-      maxPoints: 25,
+      maxPoints: hv2Max,
     },
     {
       id: 'hv3',
@@ -597,7 +696,7 @@ export function computeTelcB1Score(
       correctCount: hv3Correct,
       totalItems: content.hv3.items.length,
       pointsEarned: hv3Points,
-      maxPoints: 25,
+      maxPoints: hv3Max,
     },
     {
       id: 'sa',
@@ -605,7 +704,7 @@ export function computeTelcB1Score(
       correctCount: writingAnalysis.estimatedLeitpunkteHits,
       totalItems: content.sa.leitpunkte.length,
       pointsEarned: schriftlicherAusdruckPoints,
-      maxPoints: 45,
+      maxPoints: saMax,
     },
   ];
 

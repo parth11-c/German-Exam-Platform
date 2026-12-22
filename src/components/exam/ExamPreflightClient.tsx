@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { ExamMode } from '@/types/exam';
 import { getCategorySpec } from '@/lib/exam-categories';
+import { getExamCategoryPointSummary } from '@/lib/scoring';
 import { enterFullscreenSafe, exitFullscreenSafe } from '@/lib/fullscreen';
 import { useClerkAppUser } from '@/lib/clerk-user';
 import { getLocalExamById } from '@/lib/local-exams';
@@ -180,77 +181,100 @@ export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
               <p className="mt-1 text-xs text-slate-500">{exam.subtitle}</p>
             </div>
             <div className="text-right font-mono text-xs text-slate-500 tabular-nums">
-              <div className="font-semibold text-slate-950">
-                {spec.totalMinutes} min · {spec.maxPoints} pts
-              </div>
-              <div>
-                {isEn ? 'Pass mark' : 'Ab'} {spec.passThreshold} /{' '}
-                {spec.maxPoints}
-              </div>
+              {(() => {
+                const ptSummary = getExamCategoryPointSummary(
+                  exam.content,
+                  category
+                );
+                return (
+                  <>
+                    <div className="font-semibold text-slate-950">
+                      {spec.totalMinutes} min · {ptSummary.maxPoints} pts
+                    </div>
+                    <div>
+                      {isEn ? 'Pass mark' : 'Ab'} {ptSummary.passThreshold} /{' '}
+                      {ptSummary.maxPoints}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
-          {category === 'writing' && (
-            <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
-                <div className="font-semibold text-slate-950">
-                  {isEn ? 'Task Format' : 'Aufgabentyp'}
+          {category === 'writing' && (() => {
+            const ptSummary = getExamCategoryPointSummary(
+              exam.content,
+              category
+            );
+            return (
+              <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                  <div className="font-semibold text-slate-950">
+                    {isEn ? 'Task Format' : 'Aufgabentyp'}
+                  </div>
+                  <div className="mt-0.5 text-slate-500">
+                    {isEn
+                      ? `Reply to ${exam.content.sa.senderName} · ${exam.content.sa.leitpunkte.length} points`
+                      : `Antwort an ${exam.content.sa.senderName} · ${exam.content.sa.leitpunkte.length} Leitpunkte`}
+                  </div>
                 </div>
-                <div className="mt-0.5 text-slate-500">
-                  {isEn
-                    ? `Reply to ${exam.content.sa.senderName} · ${exam.content.sa.leitpunkte.length} points`
-                    : `Antwort an ${exam.content.sa.senderName} · ${exam.content.sa.leitpunkte.length} Leitpunkte`}
+                <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                  <div className="font-semibold text-slate-950">
+                    {isEn ? 'Target Length' : 'Empfohlene Länge'}
+                  </div>
+                  <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                    {exam.content.sa.targetWordsMin}–
+                    {exam.content.sa.targetWordsMax}{' '}
+                    {isEn ? 'words' : 'Wörter'}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                  <div className="font-semibold text-slate-950">
+                    {isEn ? 'Scoring Criteria' : 'Bewertung'}
+                  </div>
+                  <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                    30 min · {ptSummary.writingMax} pts (≥{' '}
+                    {ptSummary.passThreshold})
+                  </div>
                 </div>
               </div>
-              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
-                <div className="font-semibold text-slate-950">
-                  {isEn ? 'Target Length' : 'Empfohlene Länge'}
-                </div>
-                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
-                  {exam.content.sa.targetWordsMin}–
-                  {exam.content.sa.targetWordsMax}{' '}
-                  {isEn ? 'words' : 'Wörter'}
-                </div>
-              </div>
-              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
-                <div className="font-semibold text-slate-950">
-                  {isEn ? 'Scoring Criteria' : 'Bewertung'}
-                </div>
-                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
-                  30 min · 45 pts (≥ 27)
-                </div>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
-          {category === 'mock' && (
-            <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
-                <div className="font-semibold text-slate-950">
-                  {isEn ? 'Reading & Grammar' : 'Lesen & SB'}
+          {category === 'mock' && (() => {
+            const ptSummary = getExamCategoryPointSummary(
+              exam.content,
+              category
+            );
+            return (
+              <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                  <div className="font-semibold text-slate-950">
+                    {isEn ? 'Reading & Grammar' : 'Lesen & SB'}
+                  </div>
+                  <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                    90 min · {ptSummary.readingLanguageMax} pts
+                  </div>
                 </div>
-                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
-                  90 min · 105 pts
+                <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                  <div className="font-semibold text-slate-950">
+                    {isEn ? 'Listening' : 'Hörverstehen'}
+                  </div>
+                  <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                    30 min · {ptSummary.listeningMax} pts
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
+                  <div className="font-semibold text-slate-950">
+                    {isEn ? 'Writing' : 'Schreiben'}
+                  </div>
+                  <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
+                    30 min · {ptSummary.writingMax} pts
+                  </div>
                 </div>
               </div>
-              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
-                <div className="font-semibold text-slate-950">
-                  {isEn ? 'Listening' : 'Hörverstehen'}
-                </div>
-                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
-                  30 min · 75 pts
-                </div>
-              </div>
-              <div className="rounded-2xl bg-slate-50/90 px-4 py-3">
-                <div className="font-semibold text-slate-950">
-                  {isEn ? 'Writing' : 'Schreiben'}
-                </div>
-                <div className="mt-0.5 font-mono text-slate-500 tabular-nums">
-                  30 min · 45 pts
-                </div>
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </section>
 
         {/* Audio Check (only when test has Listening) */}
@@ -381,9 +405,15 @@ export function ExamPreflightClient({ examId }: ExamPreflightClientProps) {
                 className="mt-0.5 h-4 w-4 accent-[#CE1329]"
               />
               <span>
-                {isEn
-                  ? `I'm ready to begin (${spec.totalMinutes} min · pass mark ${spec.passThreshold}/${spec.maxPoints} pts).`
-                  : `Ich bestätige die Testbedingungen (${spec.totalMinutes} Min. · Bestehen ab ${spec.passThreshold}/${spec.maxPoints} Pkt.).`}
+                {(() => {
+                  const ptSummary = getExamCategoryPointSummary(
+                    exam.content,
+                    category
+                  );
+                  return isEn
+                    ? `I'm ready to begin (${spec.totalMinutes} min · pass mark ${ptSummary.passThreshold}/${ptSummary.maxPoints} pts).`
+                    : `Ich bestätige die Testbedingungen (${spec.totalMinutes} Min. · Bestehen ab ${ptSummary.passThreshold}/${ptSummary.maxPoints} Pkt.).`;
+                })()}
               </span>
             </label>
             <p className="flex items-center gap-2 text-slate-500">

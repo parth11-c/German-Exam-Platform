@@ -28,10 +28,20 @@ export const EXAM_SOURCES: ExamSourceMeta[] = [
     subtitleEn:
       'Cornelsen Prüfungstraining telc Deutsch B1 + companion B1 sets · Select a category.',
   },
+  {
+    id: 'mit_erfolg',
+    label: 'Mit Erfolg Format',
+    subtitleDe:
+      'Original B1-Tests im Format Mit Erfolg (4 Kurztests & 2 Modelltests) mit Audio · Wählen Sie eine Kategorie.',
+    subtitleEn:
+      'Original B1 sets modeled on the Mit Erfolg format (4 Kurztests & 2 full mock tests) with audio · Select a category.',
+  },
 ];
 
 export function normalizeExamSource(value: string | null | undefined): ExamSource {
-  return value === 'pruefungstraining' ? 'pruefungstraining' : 'petra';
+  if (value === 'pruefungstraining') return 'pruefungstraining';
+  if (value === 'mit_erfolg') return 'mit_erfolg';
+  return 'petra';
 }
 
 export function getExamSourceMeta(source: ExamSource): ExamSourceMeta {

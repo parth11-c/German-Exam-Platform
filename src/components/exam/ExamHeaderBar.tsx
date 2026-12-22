@@ -23,6 +23,7 @@ interface ExamHeaderBarProps {
   remainingSeconds: number;
   saveStatus: 'saved' | 'saving' | 'error';
   partCompletion: Record<ExamPartId, { answered: number; total: number }>;
+  partMaxPoints?: Record<ExamPartId, number>;
   headerAudio?: HeaderAudioProps;
   onSelectPart: (part: ExamPartId) => void;
   onManualSave: () => void;
@@ -294,6 +295,7 @@ export function ExamHeaderBar({
   remainingSeconds,
   saveStatus,
   partCompletion,
+  partMaxPoints,
   headerAudio,
   onSelectPart,
   onManualSave,
@@ -370,7 +372,9 @@ export function ExamHeaderBar({
                       {tile.line2}
                     </span>
                     <span className="mt-0.5 text-[10px] font-semibold leading-tight text-slate-800">
-                      {tile.points}
+                      {partMaxPoints
+                        ? `(${partMaxPoints[tile.id]} Punkte )`
+                        : tile.points}
                     </span>
 
                     {(isComplete || hasAny) && (

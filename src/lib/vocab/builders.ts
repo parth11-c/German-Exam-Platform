@@ -94,7 +94,11 @@ export interface MeaningItemInput {
 }
 
 function buildMatchItem(
-  category: 'meaning_match' | 'daily_everyday' | 'extreme_important',
+  category:
+    | 'meaning_match'
+    | 'daily_everyday'
+    | 'petra_book'
+    | 'extreme_important',
   input: MeaningItemInput
 ): VocabQuestion {
   const meanings: VocabMultiMeaningEntry[] | undefined = input.contrast?.map(
@@ -135,6 +139,10 @@ export function dailyItem(input: MeaningItemInput): VocabQuestion {
 
 export function extremeItem(input: MeaningItemInput): VocabQuestion {
   return buildMatchItem('extreme_important', input);
+}
+
+export function petraItem(input: MeaningItemInput): VocabQuestion {
+  return buildMatchItem('petra_book', input);
 }
 
 export interface VerbPrepItemInput {

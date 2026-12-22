@@ -17,6 +17,7 @@ import {
   type PruefungstrainingBlueprint,
 } from './pdf-bank/pruefungstraining-part1';
 import { PRUEFUNGSTRAINING_PART2 } from './pdf-bank/pruefungstraining-part2';
+import { MIT_ERFOLG_BLUEPRINTS } from './pdf-bank/mit-erfolg';
 
 export interface SeedExamDefinition {
   id: string;
@@ -766,6 +767,102 @@ const PT_WRITING_EXAMS: SeedExamDefinition[] = PRUEFUNGSTRAINING_BLUEPRINTS.map(
   };
 });
 
+const ME_MOCK_EXAMS: SeedExamDefinition[] = MIT_ERFOLG_BLUEPRINTS.map((bp, idx) => ({
+  id: `exam-me-mock-${String(idx + 1).padStart(2, '0')}`,
+  slug: `telc-b1-mit-erfolg-${bp.key}-mock`,
+  title: bp.title,
+  source: 'mit_erfolg',
+  category: 'mock',
+  subtitle: bp.subtitle,
+  description: bp.description,
+  isPublished: true,
+  content: bp.content,
+}));
+
+const ME_LESEN_EXAMS: SeedExamDefinition[] = MIT_ERFOLG_BLUEPRINTS.map((bp, idx) => {
+  const persona = extractPersonaLabel(bp.title);
+  const lv2Title = bp.content.lv2.articleTitle;
+  const isShort = bp.variant === 'kurztest';
+  const label = isShort ? `Kurztest ${bp.num}` : `Modelltest ${bp.num}`;
+  const pts = isShort ? '45 Punkte' : '75 Punkte';
+  const lvCount =
+    bp.content.lv1.items.length +
+    bp.content.lv2.items.length +
+    bp.content.lv3.items.length;
+  return {
+    id: `exam-me-lesen-${String(idx + 1).padStart(2, '0')}`,
+    slug: `telc-b1-mit-erfolg-${bp.key}-lesen`,
+    title: `telc Deutsch B1 · Lesen · ${label} ${persona}`.trim(),
+    source: 'mit_erfolg',
+    category: 'lesen',
+    subtitle: `Mit Erfolg Format · Leseverstehen (${lvCount} Aufgaben) · ${lv2Title}`,
+    description: `Eigenständiger Lesetest aus ${label}: Teil 1–3 („${lv2Title}“, ${lvCount} Aufgaben). ${pts}.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
+const ME_GRAMMAR_EXAMS: SeedExamDefinition[] = MIT_ERFOLG_BLUEPRINTS.map((bp, idx) => {
+  const persona = extractPersonaLabel(bp.title);
+  const isShort = bp.variant === 'kurztest';
+  const label = isShort ? `Kurztest ${bp.num}` : `Modelltest ${bp.num}`;
+  const sbCount = bp.content.sb1.items.length + bp.content.sb2.items.length;
+  const pts = isShort ? '18 Punkte' : '30 Punkte';
+  return {
+    id: `exam-me-grammar-${String(idx + 1).padStart(2, '0')}`,
+    slug: `telc-b1-mit-erfolg-${bp.key}-grammatik`,
+    title: `telc Deutsch B1 · Grammatik · ${label} ${persona}`.trim(),
+    source: 'mit_erfolg',
+    category: 'grammar',
+    subtitle: `Mit Erfolg Format · Sprachbausteine Teil 1 & 2 · ${sbCount} Lücken`,
+    description: `Grammatik- und Wortschatztest aus ${label}: ${sbCount} Lücken. ${pts}.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
+const ME_LISTENING_EXAMS: SeedExamDefinition[] = MIT_ERFOLG_BLUEPRINTS.map((bp, idx) => {
+  const persona = extractPersonaLabel(bp.title);
+  const isShort = bp.variant === 'kurztest';
+  const label = isShort ? `Kurztest ${bp.num}` : `Modelltest ${bp.num}`;
+  const hvCount =
+    bp.content.hv1.items.length +
+    bp.content.hv2.items.length +
+    bp.content.hv3.items.length;
+  const pts = isShort ? '45 Punkte' : '75 Punkte';
+  return {
+    id: `exam-me-listening-${String(idx + 1).padStart(2, '0')}`,
+    slug: `telc-b1-mit-erfolg-${bp.key}-listening`,
+    title: `telc Deutsch B1 · Hörverstehen · ${label} ${persona}`.trim(),
+    source: 'mit_erfolg',
+    category: 'listening',
+    subtitle: `Mit Erfolg Format · Hörverstehen Teil 1–3 · ${hvCount} Aussagen`,
+    description: `Hörverstehenstest mit mehrstimmigen deutschen Audioaufnahmen aus ${label}: ${hvCount} Aussagen. ${pts}.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
+const ME_WRITING_EXAMS: SeedExamDefinition[] = MIT_ERFOLG_BLUEPRINTS.map((bp, idx) => {
+  const persona = extractPersonaLabel(bp.title);
+  const isShort = bp.variant === 'kurztest';
+  const label = isShort ? `Kurztest ${bp.num}` : `Modelltest ${bp.num}`;
+  const scenarioTitle = bp.content.sa.scenarioTitle;
+  const pts = isShort ? '27 Punkte' : '45 Punkte';
+  const bullets = bp.content.sa.leitpunkte.length;
+  return {
+    id: `exam-me-writing-${String(idx + 1).padStart(2, '0')}`,
+    slug: `telc-b1-mit-erfolg-${bp.key}-writing`,
+    title: `telc Deutsch B1 · Schreiben · ${label} ${persona}`.trim(),
+    source: 'mit_erfolg',
+    category: 'writing',
+    subtitle: `Mit Erfolg Format · ${scenarioTitle} · ${pts}`,
+    description: `Schreibaufgabe aus ${label}: Antwort an ${bp.content.sa.senderName} zu ${bullets} Leitpunkten (${scenarioTitle}). ${pts}.`,
+    isPublished: true,
+    content: bp.content,
+  };
+});
+
 export const SEED_EXAMS: SeedExamDefinition[] = [
   ...FULL_MOCK_EXAMS.map((e) => ({ ...e, source: 'petra' as const })),
   ...LESEN_EXAMS.map((e) => ({ ...e, source: 'petra' as const })),
@@ -777,4 +874,9 @@ export const SEED_EXAMS: SeedExamDefinition[] = [
   ...PT_GRAMMAR_EXAMS,
   ...PT_LISTENING_EXAMS,
   ...PT_WRITING_EXAMS,
+  ...ME_MOCK_EXAMS,
+  ...ME_LESEN_EXAMS,
+  ...ME_GRAMMAR_EXAMS,
+  ...ME_LISTENING_EXAMS,
+  ...ME_WRITING_EXAMS,
 ];

@@ -7,17 +7,20 @@ import type {
 import { VOCAB_DAILY_SETS } from './vocab/daily-sets';
 import { VOCAB_EXTREME_SETS } from './vocab/extreme-sets';
 import { VOCAB_MEANING_SETS } from './vocab/meaning-sets';
+import { VOCAB_PETRA_SETS } from './vocab/petra-sets';
 import { VOCAB_VERB_PREP_SETS } from './vocab/verb-prep-sets';
 
 export const VOCAB_DAILY_TESTS: VocabTestDefinition[] = VOCAB_DAILY_SETS;
 export const VOCAB_MEANING_TESTS: VocabTestDefinition[] = VOCAB_MEANING_SETS;
 export const VOCAB_VERB_PREP_TESTS: VocabTestDefinition[] = VOCAB_VERB_PREP_SETS;
+export const VOCAB_PETRA_TESTS: VocabTestDefinition[] = VOCAB_PETRA_SETS;
 export const VOCAB_EXTREME_TESTS: VocabTestDefinition[] = VOCAB_EXTREME_SETS;
 
 export const VOCAB_TESTS: VocabTestDefinition[] = [
   ...VOCAB_DAILY_SETS,
   ...VOCAB_MEANING_SETS,
   ...VOCAB_VERB_PREP_SETS,
+  ...VOCAB_PETRA_SETS,
   ...VOCAB_EXTREME_SETS,
 ];
 
@@ -44,6 +47,12 @@ export const VOCAB_CATEGORY_LABELS: Record<
     en: 'Verbs + Prepositions',
     shortDe: 'Verb + Präp.',
     shortEn: 'Verb + Prep',
+  },
+  petra_book: {
+    de: 'Petra-Buch Wortschatz',
+    en: 'Petra Book Vocab',
+    shortDe: 'Petra-Buch',
+    shortEn: 'Petra Book',
   },
   extreme_important: {
     de: 'Extrem wichtiges B1',
@@ -85,6 +94,7 @@ export function evaluateVocabAnswers(
     daily_everyday: { correct: 0, total: 0 },
     meaning_match: { correct: 0, total: 0 },
     verb_preposition: { correct: 0, total: 0 },
+    petra_book: { correct: 0, total: 0 },
     extreme_important: { correct: 0, total: 0 },
   };
 

@@ -11,7 +11,11 @@ import type {
   ModuleTimers,
   SafeUser,
 } from '@/types/exam';
-import { applyExamAnswerSelection, countWords } from '@/lib/scoring';
+import {
+  applyExamAnswerSelection,
+  countWords,
+  getExamPartMaxPoints,
+} from '@/lib/scoring';
 import { getCategorySpec } from '@/lib/exam-categories';
 import { enterFullscreenSafe, exitFullscreenSafe } from '@/lib/fullscreen';
 import { useClerkAppUser } from '@/lib/clerk-user';
@@ -451,6 +455,8 @@ export function TelcExamShell({
   const isLastModule =
     categorySpec.modules[categorySpec.modules.length - 1] === currentModule;
 
+  const partMaxPoints = useMemo(() => getExamPartMaxPoints(content), [content]);
+
   const headerAudioProps =
     currentModule === 'listening' &&
     (activePart === 'hv1' || activePart === 'hv2' || activePart === 'hv3')
@@ -488,6 +494,7 @@ export function TelcExamShell({
           remainingSeconds={moduleTimers[currentModule]}
           saveStatus={saveStatus}
           partCompletion={partCompletion}
+          partMaxPoints={partMaxPoints}
           headerAudio={headerAudioProps}
           onSelectPart={handleSelectPart}
           onManualSave={() => {

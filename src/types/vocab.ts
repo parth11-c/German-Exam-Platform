@@ -5,6 +5,7 @@ export type VocabQuestionCategory =
   | 'daily_everyday'
   | 'meaning_match'
   | 'verb_preposition'
+  | 'petra_book'
   | 'extreme_important';
 
 export interface VocabOption {

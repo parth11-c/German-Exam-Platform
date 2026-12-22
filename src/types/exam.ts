@@ -1,6 +1,6 @@
 export type ExamLevel = 'B1';
 
-export type ExamSource = 'petra' | 'pruefungstraining';
+export type ExamSource = 'petra' | 'pruefungstraining' | 'mit_erfolg';
 
 export type ExamCategory =
   | 'mock'

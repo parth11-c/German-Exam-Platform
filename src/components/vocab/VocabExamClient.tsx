@@ -410,9 +410,11 @@ export function VocabExamClient({ testId }: VocabExamClientProps) {
       ? 'bg-amber-100/90 text-amber-900'
       : q.category === 'verb_preposition'
         ? 'bg-indigo-100/90 text-indigo-900'
-        : q.category === 'extreme_important'
-          ? 'bg-rose-100/90 text-rose-900'
-          : 'bg-sky-100/90 text-sky-900';
+        : q.category === 'petra_book'
+          ? 'bg-teal-100/90 text-teal-900'
+          : q.category === 'extreme_important'
+            ? 'bg-rose-100/90 text-rose-900'
+            : 'bg-sky-100/90 text-sky-900';
 
   return (
     <div

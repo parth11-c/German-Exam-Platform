@@ -145,6 +145,9 @@ function formatCleanExamSubtitle(
   isEn: boolean
 ): string {
   const cleaned = subtitle.replace(/^Zertifikat Deutsch\s*·\s*/i, '').trim();
+  if (cleaned.includes('Mit Erfolg Format') || cleaned.includes('Kurztest')) {
+    return cleaned;
+  }
   if (category === 'grammar') {
     return isEn
       ? 'Sprachbausteine Part 1 & 2 · 20 gaps'
@@ -185,11 +188,19 @@ function getExamSourceSnapshot(): ExamSource {
   if (typeof window === 'undefined') return 'petra';
   try {
     const paramSource = new URLSearchParams(window.location.search).get('source');
-    if (paramSource === 'petra' || paramSource === 'pruefungstraining') {
+    if (
+      paramSource === 'petra' ||
+      paramSource === 'pruefungstraining' ||
+      paramSource === 'mit_erfolg'
+    ) {
       return paramSource;
     }
     const saved = window.localStorage.getItem(EXAM_SOURCE_STORAGE_KEY);
-    if (saved === 'petra' || saved === 'pruefungstraining') {
+    if (
+      saved === 'petra' ||
+      saved === 'pruefungstraining' ||
+      saved === 'mit_erfolg'
+    ) {
       return saved;
     }
   } catch {
@@ -287,6 +298,9 @@ export function PortalDashboardClient({
   const trackExams = sourceExams
     .filter((exam) => exam.category === activeTrack)
     .sort((a, b) => {
+      const aRank = a.title.includes('Kurztest') ? 1 : 0;
+      const bRank = b.title.includes('Kurztest') ? 1 : 0;
+      if (aRank !== bRank) return aRank - bRank;
       const diff =
         extractExamOrderNumber(a.title, a.id) -
         extractExamOrderNumber(b.title, b.id);
